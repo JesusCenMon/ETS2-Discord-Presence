@@ -2,7 +2,25 @@
 
 [English changelog](../CHANGELOG.md) · [Volver a la guía](README.es.md)
 
-## Última versión · v0.9.1
+## Última versión · v1.0.0
+
+- **Migración completa a WebView2:** Nueva interfaz moderna en HTML/CSS/JS embebida en el ejecutable `.exe` con soporte HiDPI nativo, barra oscura nativa DWM, servidor local HTTP + SSE con token criptográfico y suspensión en bandeja del sistema (`TrySuspendAsync()`).
+- **Diseño sobrio de cliente real:** Superficies oscuras translúcidas (`backdrop-filter: blur`), bordes finos de `1 px`, botones planos y fondos reales oficiales de ETS2 sin degradados llamativos.
+- **13 temas oficiales de DLCs y mapas de ETS2:** **Nordic Horizons** incluido offline como tema principal y 12 carátulas oficiales más cacheadas localmente (*Islandia*, *Isla de Irlanda*, *Coaches*, *Grecia*, *Balcanes Occidentales*, *Iberia*, *Camino al Mar Negro*, *Más allá del Báltico*, *Italia*, *Vive la France!*, *Scandinavia* y *Special Transport*).
+- **Conexión automática a Discord al 100 %:** Application ID integrado listo para usarse sin crear aplicaciones manuales ni copiar claves.
+- **Inglés principal + cambio instantáneo a Español (`EN / ES`):** Traducción inmediata de toda la aplicación, menú de bandeja, preguntas frecuentes, ayuda y editor de estado.
+- **Mapa europeo en `<canvas>` e inspector de repeticiones:** Posición en vivo, zoom/arrastre, ruta grabada con marcadores, gráfica de velocidad y estadísticas analíticas de los últimos 14 días.
+- **Editor de estado en 4 fases:** Plantillas configurables para *Conducción libre*, *Entrega de carga*, *Autobús / Coach* y *En pausa* con variables en un clic y vista previa exacta del motor C#.
+- **Nuevo emblema e icono vectorial:** Emblema geométrico de camión europeo (`assets/logo.png`) e icono `.ico` multiresolución integrado.
+
+## v0.9.2
+
+- Corrige que una comprobación de red sin resultado hiciera desaparecer la bandera del país en la app y Discord.
+- Los tiempos de espera, límites de solicitudes y errores temporales conservan la portada solicitada. Solo una respuesta 404/410 confirma que falta y selecciona la genérica.
+- Reintenta las comprobaciones inconclusas a los 30 segundos y republica la portada cuando se recupera.
+- Pruebas HTTP aisladas, sin conectarse a Discord ni leer la partida. Pendiente de confirmación manual en la sesión del usuario.
+
+## v0.9.1
 
 - Inicio más claro, aviso explícito de ejemplo/repetición y barra inferior sin duplicación en Inicio/Viaje.
 - Protección de cambios sin guardar al navegar o salir: seguir editando, descartar o guardar y continuar al destino solicitado.

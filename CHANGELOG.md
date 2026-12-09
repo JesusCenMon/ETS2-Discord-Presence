@@ -2,6 +2,24 @@
 
 [Español](docs/CHANGELOG.es.md) · [Back to the project](README.md)
 
+## v1.0.0 · 2026-12-09
+
+- **WebView2 Client Migration:** Replaced the legacy WinForms interface with an embedded Microsoft Edge WebView2 shell (`PerMonitorV2` HiDPI, DWM dark titlebar `#0b0d12`, loopback HTTP+SSE `UiServer` with session token, and `TrySuspendAsync()` when minimized to tray).
+- **Sober Dark Glass Interface:** Translucent dark panels (`backdrop-filter: blur`), `1px` hairline borders, flat solid controls, zero neon gradients, and official SCS Software ETS2 DLC cover backgrounds.
+- **13 Official ETS2 DLC Cover Themes:** Bundled **Nordic Horizons** offline inside the executable as default, plus 12 downloadable and locally cached official expansion covers (*Iceland*, *Isle of Ireland*, *Coaches*, *Greece*, *West Balkans*, *Iberia*, *Road to the Black Sea*, *Beyond the Baltic Sea*, *Italia*, *Vive la France!*, *Scandinavia*, and *Special Transport*) with per-DLC accent palettes.
+- **100% Automatic Discord Connection:** Built-in public Discord Application ID (`1568840287428808846`) connects immediately via local IPC with no manual Developer Portal steps.
+- **English-First + Instant `EN / ES` Switch:** English is the primary default interface language, with one-click switching to Spanish (`ES`) across UI, tray menu, FAQ, Help, About, and Status Editor.
+- **Interactive Canvas Telemetry & Replay Inspector:** Pan/zoom European map rendered directly in HTML5 HiDPI `<canvas>` with live truck location, destination beacon, replay route playback, speed graph, and 14-day analytics.
+- **4-Phase Custom Status Editor:** Customize top/bottom lines separately for *Free Roam*, *Freight Delivery*, *Coach Route*, and *Paused*, with clickable tokens, EN/ES presets, middot empty-segment collapsing, and a real-time C# evaluator preview.
+- **New Geometric Vector Emblem:** Created `assets/logo.png` and multi-resolution `assets/ets2-presence.ico` replacing the legacy icon and AI README banner.
+
+## v0.9.2 · 2026-11-24
+
+- Fix country artwork being replaced with generic vehicle artwork after an inconclusive network check. Timeouts, rate limits, proxy/server errors and unsupported HEAD requests retain the requested country artwork.
+- Only explicit 404/410 responses select fallback artwork. Inconclusive checks retry after 30 seconds.
+- Republish the country artwork when a previously missing image recovers.
+- Add isolated HTTP regression tests without contacting Discord or reading a live game session. Manual confirmation in the user's session remains pending.
+
 ## v0.9.1 · 2026-11-23
 
 - Preserve the established visual style while simplifying Home, reducing large headings and hiding the redundant trip strip on Home/Trip.

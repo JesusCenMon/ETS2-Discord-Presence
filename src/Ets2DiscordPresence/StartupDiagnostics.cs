@@ -9,14 +9,13 @@ internal static class StartupDiagnostics
         var resources = new Dictionary<string, bool>();
         var required = new[]
         {
-            "cities_default.json", "country_art.json", "country_art_en.json", "hero-truck.png", "coach-art.coach.jpg", "truck-art.jpg",
-            "ets2-presence.ico", "rencloud-telemetry.dll", "FLUENT-LICENSE.txt",
-            "RENCLOUD-LICENSE.txt", "CITY-DATA-LICENSE.txt", "coach-telemetry.dll", "SCS-SDK-LICENSE.txt"
+            "cities_default.json", "country_art.json", "country_art_en.json",
+            "nordic-cover.jpg", "logo.png", "coach-art.coach.jpg", "truck-art.jpg",
+            "ets2-presence.ico", "rencloud-telemetry.dll", "coach-telemetry.dll",
+            "RENCLOUD-LICENSE.txt", "CITY-DATA-LICENSE.txt", "SCS-SDK-LICENSE.txt",
+            "ets2.ui.index.html", "ets2.ui.styles.css", "ets2.ui.app.js"
         };
-        var icons = new[] { "book_open", "code", "desktop", "eye", "home", "info", "options", "play_circle",
-            "question_circle", "settings", "vehicle_truck", "weather_moon", "weather_sunny",
-            "dismiss", "globe", "location", "pause", "search", "sign_out", "vehicle_bus" };
-        foreach (var name in required.Concat(icons.Select(icon => $"fluent.{icon}.png")))
+        foreach (var name in required)
         {
             try
             {

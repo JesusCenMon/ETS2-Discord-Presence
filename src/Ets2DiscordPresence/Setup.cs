@@ -28,7 +28,8 @@ internal sealed record AppSettings(string GamePath = "", bool Sharing = true, bo
     {
         RecoveredSettings = false;
         if (Read(SettingsPath) is { } primary) return primary;
-        if (!File.Exists(SettingsPath) || Read(SettingsPath + ".previous") is not { } previous) return CreateDefaults(System.Globalization.CultureInfo.CurrentUICulture);
+        if (!File.Exists(SettingsPath) || Read(SettingsPath + ".previous") is not { } previous)
+            return new AppSettings(Language: "en", DiscordLanguage: "en");
         RecoveredSettings = true;
         return previous;
     }

@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 
 namespace Ets2DiscordPresence;
 
@@ -135,6 +136,11 @@ internal static class PresencePrivacy
 
 internal static class PresenceFormatter
 {
+    internal const int StageRoam = 0;
+    internal const int StageDelivery = 1;
+    internal const int StageCoach = 2;
+    internal const int StagePaused = 3;
+
     internal static string ScreenTitle(GameScreen screen, bool coach, bool english) => (screen, coach, english) switch
     {
         (GameScreen.Photo, _, false) => "Tomando fotos",
@@ -149,15 +155,205 @@ internal static class PresenceFormatter
 
     public static readonly string[] Fields = ["cargo", "route", "city", "distance"];
 
+    internal static readonly string[] StatusTokensEn =
+        ["status", "cargo", "route", "origin", "destination", "city", "country", "distance", "eta", "progress", "truck", "speed", "fuel"];
+
+    internal static readonly string[] StatusTokensEs =
+        ["estado", "carga", "ruta", "origen", "destino", "ciudad", "país", "distancia", "llegada", "progreso", "camión", "velocidad", "combustible"];
+
+    private static readonly Dictionary<string, string> TokenAliases = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["status"] = "status", ["estado"] = "status",
+        ["cargo"] = "cargo", ["carga"] = "cargo",
+        ["route"] = "route", ["ruta"] = "route",
+        ["origin"] = "origin", ["origen"] = "origin",
+        ["destination"] = "destination", ["destino"] = "destination",
+        ["city"] = "city", ["ciudad"] = "city",
+        ["country"] = "country", ["país"] = "country", ["pais"] = "country",
+        ["distance"] = "distance", ["distancia"] = "distance",
+        ["eta"] = "eta", ["llegada"] = "eta",
+        ["progress"] = "progress", ["progreso"] = "progress",
+        ["truck"] = "truck", ["camión"] = "truck", ["camion"] = "truck",
+        ["speed"] = "speed", ["velocidad"] = "speed",
+        ["fuel"] = "fuel", ["combustible"] = "fuel"
+    };
+
+    private static readonly Regex TagPattern = new(@"\{([a-zA-ZáéíóúñÁÉÍÓÚÑ0-9_]+)\}", RegexOptions.Compiled);
+
     public static string[] Order(AppSettings settings) =>
         (settings.PresenceOrder ?? (settings.RouteFirst ? ["route", "cargo", "city", "distance"] : Fields))
             .Where(Fields.Contains).Concat(Fields).Distinct().ToArray();
+
+    internal static PhaseTemplate[] DefaultTemplates(bool english) =>
+    [
+        PresetTemplate(0, StageRoam, english),
+        PresetTemplate(0, StageDelivery, english),
+        PresetTemplate(0, StageCoach, english),
+        PresetTemplate(0, StagePaused, english)
+    ];
+
+    internal static PhaseTemplate PresetTemplate(int style, int stage, bool english)
+    {
+        if (english)
+        {
+            return (style, stage) switch
+            {
+                (1, StageRoam) => new("{status} · {country}", "{truck} · {city} · {speed}"),
+                (1, StageDelivery) => new("{cargo} · {progress}", "{route} · {distance} · {eta}"),
+                (1, StageCoach) => new("{status} · {route}", "{truck} · {distance} · {eta}"),
+                (1, StagePaused) => new("{status}", "{truck} · {city}"),
+                (2, StageRoam) => new("{status}", "{truck}"),
+                (2, StageDelivery) => new("{cargo}", "{truck} · {distance}"),
+                (2, StageCoach) => new("{status}", "{truck} · {route}"),
+                (2, StagePaused) => new("{status}", "{country}"),
+                (_, StageRoam) => new("{status}", "{country} · {city} · {truck}"),
+                (_, StageDelivery) => new("{cargo}", "{route} · {city} · {distance}"),
+                (_, StageCoach) => new("{status}", "{route} · {city} · {distance}"),
+                _ => new("{status}", "Euro Truck Simulator 2")
+            };
+        }
+        return (style, stage) switch
+        {
+            (1, StageRoam) => new("{estado} · {país}", "{camión} · {ciudad} · {velocidad}"),
+            (1, StageDelivery) => new("{carga} · {progreso}", "{ruta} · {distancia} · {llegada}"),
+            (1, StageCoach) => new("{estado} · {ruta}", "{camión} · {distancia} · {llegada}"),
+            (1, StagePaused) => new("{estado}", "{camión} · {ciudad}"),
+            (2, StageRoam) => new("{estado}", "{camión}"),
+            (2, StageDelivery) => new("{carga}", "{camión} · {distancia}"),
+            (2, StageCoach) => new("{estado}", "{camión} · {ruta}"),
+            (2, StagePaused) => new("{estado}", "{país}"),
+            (_, StageRoam) => new("{estado}", "{país} · {ciudad} · {camión}"),
+            (_, StageDelivery) => new("{carga}", "{ruta} · {ciudad} · {distancia}"),
+            (_, StageCoach) => new("{estado}", "{ruta} · {ciudad} · {distancia}"),
+            _ => new("{estado}", "Euro Truck Simulator 2")
+        };
+    }
+
+    internal static int StageFor(TelemetrySnapshot data) =>
+        data.Paused ? StagePaused
+        : data.Coach ? StageCoach
+        : data.OnJob ? StageDelivery
+        : StageRoam;
+
+    internal static IReadOnlyDictionary<string, string> BuildTokenValues(
+        TelemetrySnapshot data, string? city, AppSettings settings, string? country)
+    {
+        var english = settings.DiscordLanguage == "en";
+        string T(string es, string en) => english ? en : es;
+        var stream = settings.Features.DiscordMode == "stream";
+        var countryName = settings.SharesCountry ? Countries.Name(country, english) : null;
+        var status = data.Paused ? T("Juego en pausa", "Game paused")
+            : data.Coach ? (data.OnJob ? T("Ruta de pasajeros", "Passenger route") : T("Conduciendo un autobús", "Driving a coach"))
+            : data.OnJob ? T("Entrega en curso", "Delivery in progress")
+            : countryName is not null ? T($"Conduciendo por {countryName}", $"Driving through {countryName}")
+            : T("Explorando libremente", "Free roaming");
+
+        var truck = string.Join(' ', new[] { data.Truck?.Brand, data.Truck?.Model }.Where(v => !string.IsNullOrWhiteSpace(v)));
+        var nearCity = !stream && settings.ShowCity && !string.IsNullOrWhiteSpace(city)
+            ? T($"Cerca de {city}", $"Near {city}") : "";
+        var cargo = !stream && settings.ShowCargo && data.OnJob && !string.IsNullOrWhiteSpace(data.Cargo)
+            ? T($"Entregando {data.Cargo}", $"Delivering {data.Cargo}") : "";
+        var route = !stream && settings.ShowRoute && data.OnJob && !string.IsNullOrWhiteSpace(data.DestinationCity)
+            ? (!string.IsNullOrWhiteSpace(data.SourceCity)
+                ? $"{data.SourceCity} → {data.DestinationCity}"
+                : T($"Destino {data.DestinationCity}", $"To {data.DestinationCity}"))
+            : "";
+        var origin = !stream && settings.ShowRoute && data.OnJob ? data.SourceCity : "";
+        var dest = !stream && settings.ShowRoute && data.OnJob ? data.DestinationCity : "";
+        var distance = !stream && settings.ShowDistance && data.RemainingKm is { } km
+            ? T($"{AppOptions.Distance(Math.Ceiling(km), settings.Features.Miles, "0")} restantes",
+                $"{AppOptions.Distance(Math.Ceiling(km), settings.Features.Miles, "0")} remaining") : "";
+        var eta = !stream && settings.ShowRoute && data.OnJob && !string.IsNullOrWhiteSpace(data.ArrivalTime)
+            ? T($"ETA {data.ArrivalTime}", $"ETA {data.ArrivalTime}") : "";
+        var progress = !stream && settings.ShowRoute && data.OnJob && data.Progress is { } pct ? $"{pct}%" : "";
+        var speed = data.Signals is { Speed: var s } && float.IsFinite(s)
+            ? (settings.Features.Miles ? $"{Math.Abs(s) * 3.6 / 1.609344:N0} mph" : $"{Math.Abs(s) * 3.6:N0} km/h") : "";
+        var fuel = data.Truck?.FuelPercent is { } fp ? T($"Comb. {fp:N0}%", $"Fuel {fp:N0}%") : "";
+
+        return new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["status"] = status,
+            ["cargo"] = cargo,
+            ["route"] = route,
+            ["origin"] = origin,
+            ["destination"] = dest,
+            ["city"] = nearCity,
+            ["country"] = countryName ?? "",
+            ["distance"] = distance,
+            ["eta"] = eta,
+            ["progress"] = progress,
+            ["truck"] = truck,
+            ["speed"] = speed,
+            ["fuel"] = fuel
+        };
+    }
+
+    internal static string RenderLine(string pattern, IReadOnlyDictionary<string, string> values)
+    {
+        if (string.IsNullOrWhiteSpace(pattern)) return "";
+        var segments = new List<string>();
+        foreach (var raw in pattern.Split('·'))
+        {
+            var available = true;
+            var rendered = TagPattern.Replace(raw, match =>
+            {
+                var key = match.Groups[1].Value;
+                if (TokenAliases.TryGetValue(key, out var canon) && values.TryGetValue(canon, out var val) && !string.IsNullOrWhiteSpace(val))
+                    return val;
+                available = false;
+                return "";
+            }).Trim();
+            if (available && rendered.Length > 0)
+                segments.Add(rendered);
+        }
+        return string.Join(" · ", segments);
+    }
+
+    internal static string[] UnknownTokens(string? pattern)
+    {
+        if (string.IsNullOrWhiteSpace(pattern)) return [];
+        var unknown = new List<string>();
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (Match match in TagPattern.Matches(pattern))
+        {
+            var raw = match.Groups[1].Value;
+            if (!TokenAliases.ContainsKey(raw) && seen.Add(raw))
+                unknown.Add("{" + raw + "}");
+        }
+        return unknown.ToArray();
+    }
+
+    internal static (PresenceText Card, string RawFirst, string RawSecond) FormatWithTemplate(
+        TelemetrySnapshot data, string? city, AppSettings settings, string? country, PhaseTemplate customTemplate)
+    {
+        var english = settings.DiscordLanguage == "en";
+        if (settings.Features.DiscordMode == "private")
+        {
+            var discreet = english ? "Playing Euro Truck Simulator 2" : "Jugando a Euro Truck Simulator 2";
+            return (new PresenceText(discreet, ""), discreet, "");
+        }
+        var values = BuildTokenValues(data, city, settings, country);
+        var rawFirst = RenderLine(customTemplate.First, values);
+        var rawSecond = RenderLine(customTemplate.Second, values);
+        var details = string.IsNullOrWhiteSpace(rawFirst) ? values["status"] : rawFirst;
+        var state = string.IsNullOrWhiteSpace(rawSecond) ? DiscordIdentity.ActivityName : rawSecond;
+        return (new PresenceText(Limit(details), Limit(state)), rawFirst, rawSecond);
+    }
 
     public static PresenceText Format(TelemetrySnapshot data, string? city, AppSettings? settings = null, string? country = null)
     {
         settings ??= new AppSettings();
         var english = settings.DiscordLanguage == "en";
         string T(string es, string en) => english ? en : es;
+        if (settings.Features.DiscordMode == "private")
+            return new PresenceText(T("Jugando a Euro Truck Simulator 2", "Playing Euro Truck Simulator 2"), "");
+
+        if (settings.Features.UseCustomTemplates && settings.Features.PhaseTemplates is { Length: 4 } templates)
+        {
+            var stage = StageFor(data);
+            return FormatWithTemplate(data, city, settings, country, templates[stage]).Card;
+        }
+
         if (data.Paused) return new PresenceText(T("Juego en pausa", "Game paused"), "Euro Truck Simulator 2");
         var location = city is null || !settings.ShowCity ? null : T($"Cerca de {city}", $"Near {city}");
         if (data.OnJob && settings.SharesCountry && settings.Features.DiscordMode == "stream" && Countries.Name(country, english) is { } coarse)
@@ -205,8 +401,8 @@ internal static class PresenceFormatter
         return new PresenceText(Limit(details), Limit(line.Length == 0 ? DiscordIdentity.ActivityName : line));
     }
 
-    private static readonly System.Text.RegularExpressions.Regex Conditional = new(@"\{if:([^{}|]+)\}([^{}]*(?:\{(?!/?if\b)[^{}]+\}[^{}]*)*)\{/if\}", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
-    private static readonly System.Text.RegularExpressions.Regex Placeholder = new(@"\{([^{}|]+)(?:\|([^{}]*))?\}");
+    private static readonly Regex Conditional = new(@"\{if:([^{}|]+)\}([^{}]*(?:\{(?!/?if\b)[^{}]+\}[^{}]*)*)\{/if\}", RegexOptions.IgnoreCase);
+    private static readonly Regex Placeholder = new(@"\{([^{}|]+)(?:\|([^{}]*))?\}");
     private static readonly HashSet<string> Variables = new(StringComparer.OrdinalIgnoreCase)
         { "país", "country", "camión", "truck", "carga", "cargo", "destino", "destination" };
 

@@ -1,178 +1,156 @@
+<div align="center">
+  <img src="assets/logo.png" alt="ETS2 Discord Presence Emblem" width="88" height="88" />
+  <h1>ETS2 Discord Presence</h1>
+  <p><strong>Share your Euro Truck Simulator 2 journeys automatically on Discord.</strong><br/>Live freight routes, Coaches passenger trips, country flag covers, European telemetry map, trip logbook, replay inspector, OBS overlay, and 13 official ETS2 DLC themes — in a single portable Windows executable.</p>
+
+  <p>
+    <a href="https://github.com/JesusCenMon/ETS2-Discord-Presence/releases/latest/download/ETS2DiscordPresence.exe">
+      <img src="https://img.shields.io/github/v/release/JesusCenMon/ETS2-Discord-Presence?style=for-the-badge&logo=github&color=7baee0&label=Download" alt="Latest Release" />
+    </a>
+    <img src="https://img.shields.io/badge/Windows-10%20%2F%2011%20x64-151923?style=for-the-badge&logo=windows" alt="Windows 10/11 x64" />
+    <img src="https://img.shields.io/badge/.NET%2010-WebView2-151923?style=for-the-badge&logo=dotnet" alt=".NET 10 WebView2" />
+    <a href="https://github.com/JesusCenMon/ETS2-Discord-Presence/actions/workflows/ci.yml">
+      <img src="https://img.shields.io/github/actions/workflow/status/JesusCenMon/ETS2-Discord-Presence/ci.yml?style=for-the-badge&label=Windows%20CI" alt="Windows CI" />
+    </a>
+    <a href="LICENSE">
+      <img src="https://img.shields.io/badge/License-MIT-3e6b58?style=for-the-badge" alt="MIT License" />
+    </a>
+  </p>
+
+  <p>
+    <strong>English</strong> · <a href="docs/README.es.md">Español</a>
+    &nbsp;|&nbsp;
+    <a href="https://github.com/JesusCenMon/ETS2-Discord-Presence/releases/latest"><strong>Download ETS2DiscordPresence.exe</strong></a>
+    &nbsp;·&nbsp;
+    <a href="#screenshots">Screenshots</a>
+    &nbsp;·&nbsp;
+    <a href="#features">Features</a>
+    &nbsp;·&nbsp;
+    <a href="#security--smartscreen">Security &amp; SmartScreen</a>
+    &nbsp;·&nbsp;
+    <a href="#build-from-source">Build</a>
+  </p>
+</div>
+
+<br/>
+
 <p align="center">
-  <img src="docs/images/logo.png" width="96" height="96" alt="ETS2 Discord Presence truck emblem">
+  <img src="assets/screenshots/home.png" alt="ETS2 Discord Presence — Home Dashboard with Nordic Horizons Backdrop" width="100%" />
 </p>
 
-# ETS2 Discord Presence
+---
 
-**Share your Euro Truck Simulator 2 journey on Discord.** Delivery routes, cargo, remaining distance and country artwork, with a Windows dashboard for your trips.
+## Why ETS2 Discord Presence?
 
-**English** · [Español](docs/README.es.md)
+- **100% Automatic Discord Connection** — Ships with its public Discord Application ID (`1568840287428808846`) built in. Open Discord Desktop and **ETS2**, and Rich Presence goes live automatically over local IPC with zero manual setup.
+- **Sober Desktop Interface in WebView2** — Native HiDPI dark translucent frosted-glass shell rendered inside `.NET 10` + WebView2, cleanly minimizing to the Windows tray and suspending WebView2 while driving so resource usage stays low.
+- **13 Official ETS2 DLC & Map Cover Themes** — **Nordic Horizons** is embedded offline inside the `.exe` as default, alongside locally cached official key artwork for *Iceland*, *Isle of Ireland*, *Coaches*, *Greece*, *West Balkans*, *Iberia*, *Road to the Black Sea*, *Beyond the Baltic Sea*, *Italia*, *Vive la France!*, *Scandinavia*, and *Special Transport*.
+- **Freight Deliveries & Coaches Support** — Automatically reads live telemetry via [RenCloud scs-sdk-plugin](https://github.com/RenCloud/scs-sdk-plugin/releases/tag/V.1.12.1) and bundled `coach-telemetry.dll`: cargo, origin → destination, remaining distance, ETA, speed, fuel, truck/coach model, and localized country/flag covers.
+- **Interactive European Map & Replay Player** — Pan/zoom `<canvas>` map showing live truck position and planned destination, plus local `.jsonl.gz` session recordings with synchronized timeline scrubber, markers, speed graph, and 14-day analytics.
+- **Custom 4-Phase Status Editor** — Fine-tune Discord top and bottom lines independently for *Free Roam*, *Freight Delivery*, *Coach Route*, and *Paused*, with clickable variables, *Normal / Streamer / Discreet* privacy modes, and instant **EN / ES** language switching.
 
-![ETS2 Discord Presence — a European truck on an Alpine road at dusk](docs/images/banner.png)
-
-[![Download for Windows](https://img.shields.io/badge/Download-Windows_x64-DBA55A?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/JesusCenMon/ETS2-Discord-Presence/releases/latest/download/ETS2DiscordPresence.exe)
-[![Latest release](https://img.shields.io/github/v/release/JesusCenMon/ETS2-Discord-Presence?color=5662D6)](https://github.com/JesusCenMon/ETS2-Discord-Presence/releases/latest)
-[![Windows CI](https://github.com/JesusCenMon/ETS2-Discord-Presence/actions/workflows/ci.yml/badge.svg)](https://github.com/JesusCenMon/ETS2-Discord-Presence/actions/workflows/ci.yml)
-[![MIT license](https://img.shields.io/badge/license-MIT-6B8E78)](LICENSE)
-
-[Get started](#get-started) · [Screenshots](#screenshots) · [Features](#features) · [Troubleshooting](#troubleshooting) · [Contribute](CONTRIBUTING.md)
-
-## Get started
-
-### Windows may show an unrecognized-app warning
-
-Windows may display **“Windows protected your PC”** or **“Unknown publisher”** when you open the app. The current release has **no publisher digital signature**. SmartScreen checks signing and download reputation, so this prompt can appear for an unsigned community app. [Microsoft explains how this works](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation).
-
-Download from **JesusCenMon/ETS2-Discord-Presence → Releases** and check that the file is named **ETS2DiscordPresence.exe**. The release notes include a SHA-256 checksum to confirm it matches the published file.
-
-Keep Windows security enabled. If your antivirus names a specific threat, stop and report the exact message through the [bug report form](https://github.com/JesusCenMon/ETS2-Discord-Presence/issues/new/choose).
-
-1. **[Download ETS2DiscordPresence.exe](https://github.com/JesusCenMon/ETS2-Discord-Presence/releases/latest/download/ETS2DiscordPresence.exe)** and open it.
-2. Open **Discord desktop** and **Euro Truck Simulator 2**.
-3. Load a profile and start driving. The app finds the Steam installation and prepares the bundled telemetry readers automatically.
-
-**One executable. No separate .NET or plugin download.** Keep the app running while you play. You can minimize it to the Windows notification area.
-
-If ETS2 was already running during the first setup, restart the game to load its reader. Accept the SDK notice if ETS2 displays one. If Windows prevents writing to the game folder, follow the app's setup message.
-
-| Requirement | Supported setup |
-| --- | --- |
-| Operating system | Windows 10 version 2004 or newer, or Windows 11, 64-bit |
-| Game | Euro Truck Simulator 2 on Steam, 64-bit |
-| Discord | Desktop client with activity sharing enabled |
-| Languages | English and Spanish, independently selectable for the app and Discord |
-| Distribution | GitHub release, with the runtime and readers included |
-
-On a fresh setup the app uses Spanish for Spanish-language Windows and English for other Windows languages. Change the interface language in **Settings → Appearance**, and the activity language in **Settings → Discord**.
+---
 
 ## Screenshots
 
-Actual application screens with **local demonstration data**. Country, route and vehicle information depend on what ETS2 shares and your privacy settings.
+<table>
+  <tr>
+    <td width="50%">
+      <strong>13 Official ETS2 DLC Themes Gallery</strong><br/>
+      <img src="assets/screenshots/themes.png" alt="ETS2 Official DLC Themes Gallery" />
+    </td>
+    <td width="50%">
+      <strong>Trip Journal &amp; Analytics</strong><br/>
+      <img src="assets/screenshots/trip-journal.png" alt="Trip Journal and Logbook" />
+    </td>
+  </tr>
+  <tr>
+    <td width="50%">
+      <strong>4-Phase Status Editor &amp; Live Evaluator</strong><br/>
+      <img src="assets/screenshots/status-editor.png" alt="Status Editor and Live Discord Card Preview" />
+    </td>
+    <td width="50%">
+      <strong>Example Country &amp; Coach Discord Artwork</strong><br/><br/>
+      <table>
+        <tr>
+          <td><img src="assets/discord/countries/no-en.jpg" alt="Norway Truck Cover" width="120" /><br/><sub>Norway · Freight</sub></td>
+          <td><img src="assets/discord/countries/es-en.jpg" alt="Spain Truck Cover" width="120" /><br/><sub>Spain · Freight</sub></td>
+          <td><img src="assets/discord/coaches/fr-en.jpg" alt="France Coach Cover" width="120" /><br/><sub>France · Coach</sub></td>
+        </tr>
+      </table>
+      <sub>Country and coach covers follow a unified frame with automatic offline fallback checks. Switch between English (`en`) and Spanish (`es`) artwork independently from Discord settings.</sub>
+    </td>
+  </tr>
+</table>
 
-![Trip dashboard in English with route, progress, remaining distance and map](docs/images/trip-en.png)
-
-<details>
-<summary>See Home, the light theme and Settings</summary>
-
-**Home**
-
-![Home dashboard in English showing journey metrics and the Discord activity preview](docs/images/home-en.png)
-
-**Light theme**
-
-![Home dashboard with the light theme](docs/images/home-light-en.png)
-
-**Settings**
-
-![English settings with independent activity language and a live preview](docs/images/settings-en.png)
-
-</details>
+---
 
 ## Features
 
-| While you play | What the app adds |
+| Area | Capabilities |
 | --- | --- |
-| Delivering cargo | Cargo, origin, destination, remaining distance and estimated arrival when available |
-| Driving freely | Free driving status with the estimated country |
-| Crossing countries | Country artwork with a flag and localized country name |
-| Driving a coach | Matching coach artwork and passenger route information when available |
-| Browsing your trips | A persistent Current Trip bar that opens the trip dashboard |
-| Finishing a journey | A local journal with filters, favorites, comparisons and CSV export |
-| Recording a drive | Local replays with a timeline, speed graph, events and markers |
-| Streaming | A local OBS browser source with configurable route information |
-| Taking a break | Pause sharing, hide location or choose a privacy shortcut |
+| **Discord Rich Presence** | Automatic IPC connection, country/flag covers, *Normal*, *Streamer (No city)* and *Discreet ("Playing Euro Truck Simulator 2")* modes, timed pauses (`15m` / `1h`), `Hide Destination` privacy hotkey |
+| **Telemetry & Game Screens** | Freight cargo, passenger Coach routes, nearby cities & country border estimation, optional Windows local OCR detection for World Map and Photo Mode |
+| **Live Trip & Map** | Interactive HiDPI `<canvas>` Europe map with zoom/pan, live truck dot, destination line, speed, fuel, rest stop timer, and revenue |
+| **Trip Journal & Analytics** | Searchable multi-driver logbook, notes/tags/favorites, 30-day Trash recovery, CSV export, and 14-day distance bar chart & top routes |
+| **Replays & OBS Overlay** | Automatic `.jsonl.gz` telemetry recordings, playback scrubber (`1×`–`8×`) with speed timeline & path plot, plus loopback `127.0.0.1` OBS Browser Source |
+| **Storage & Backups** | Instant toggle between `%LOCALAPPDATA%` / `%APPDATA%` and adjacent Portable Mode (`ETS2PresenceData`), verified `.ets2backup` archives with rollback snapshots |
 
-Country covers follow a common style for trucks and coaches.
+---
 
-| France · Truck | Germany · Truck | Iceland · Truck | France · Coach |
-| --- | --- | --- | --- |
-| ![France flag with truck and country name](assets/discord/countries/fr-en.jpg) | ![Germany flag with truck and country name](assets/discord/countries/de-en.jpg) | ![Iceland flag with truck and country name](assets/discord/countries/is-en.jpg) | ![France flag with coach and country name](assets/discord/coaches/fr-en.jpg) |
+## Quick Start
 
-The activity title in Discord is **Euro Truck Simulator 2**. The app includes dark, light and system themes, configurable accents, text scaling, a compact layout and reduced motion.
+1. Download **`ETS2DiscordPresence.exe`** from the [**Latest Release**](https://github.com/JesusCenMon/ETS2-Discord-Presence/releases/latest).
+2. Run **`ETS2DiscordPresence.exe`** (single portable binary — no `.NET` installer or manual Discord setup needed).
+3. Launch **Discord Desktop** (ensure *User Settings → Activity Privacy → Share my detected activity* is enabled) and open **Euro Truck Simulator 2**.
+4. When closing the main window, the app minimizes cleanly to the **Windows system tray** and suspends WebView2 while you drive.
 
-### Map and photo mode
+| Requirement | Supported environment |
+| --- | --- |
+| OS | Windows 10 (2004+) or Windows 11, 64-bit |
+| Runtime | Microsoft Edge WebView2 (preinstalled on modern Windows 10/11) |
+| Game | Euro Truck Simulator 2 on Steam, Windows 64-bit |
+| Discord | Desktop client running on the same Windows session |
 
-Automatic map and photo recognition is **experimental**. It reads visible screen text locally and can depend on the game's language, display mode and UI layout. Enable or disable each detector in Discord settings. The tray menu also lets you choose an activity manually.
+---
 
-Nearby cities and countries are **estimates** from the included catalog. Unsupported maps, sparse coverage and borders can affect the result. You can import a custom city catalog in Game settings.
+## Security & SmartScreen
 
-## Latest release · v0.9.1
+- **Local-only telemetry:** All shared memory reading, trip logging, replay recordings, and optional screen OCR happen strictly on your PC. Nothing is uploaded.
+- **Checksums:** Every release includes [`SHA256SUMS.txt`](https://github.com/JesusCenMon/ETS2-Discord-Presence/releases/latest) to verify binary integrity:
+  ```powershell
+  Get-FileHash .\ETS2DiscordPresence.exe -Algorithm SHA256
+  ```
+- **Code signing policy:** Free open-source code signing policy with [SignPath.io](https://signpath.io/) / [SignPath Foundation](https://signpath.org/) is documented in [`SECURITY.md`](SECURITY.md). Until a signed certificate is attached to a release, Windows SmartScreen may prompt **"Windows protected your PC"** on newly published builds.
 
-- Clearer Home with a visible demo/replay notice and no duplicated trip footer.
-- Protected Settings drafts: keep editing, discard, or save and continue to your chosen section.
-- Undo edits per Settings section, inline save errors and discoverable advanced actions.
-- Journal detail pane without losing your list, clearer selection and full-text hints.
-- Replay transport stays visible while scrolling; playback states distinguish paused and finished.
-- Buffered page surfaces, grouped layout updates, interaction-aware refresh and stale-data labels.
-- Responsive Settings actions, image sizing and compact notices with large text.
-- Includes the performance, diagnostics and background-loading improvements prepared for v0.9.0.
+---
 
-See the [changelog](CHANGELOG.md), [50 visual/UX refinements](docs/QUALITY-0.9.1.md) and [performance foundation](docs/QUALITY-0.9.0.md).
+## Build from Source
 
-## Troubleshooting
-
-<details>
-<summary>Discord is open, but the activity does not appear</summary>
-
-Use Discord's desktop application and enable activity sharing in Discord settings. Load a game profile, check the connection status in the app, and make sure publication is enabled. A local demonstration or replay pauses live sharing. Discord can also display its own detected game activity alongside Rich Presence.
-
-</details>
-
-<details>
-<summary>The app is waiting for ETS2 data</summary>
-
-Load a profile. If you opened the app for the first time while ETS2 was already running, restart ETS2 and accept its SDK notice if shown. Use **Locate ETS2** if the Steam library was not found. Reader checks and repair are in **Settings → Game**.
-
-</details>
-
-<details>
-<summary>The country, city or cover is missing</summary>
-
-Check that sharing the country and activity image is enabled. Location is estimated from the city catalog and may be omitted near borders or outside coverage. The app has truck and coach covers in English and Spanish. Customized maps may need an imported catalog.
-
-</details>
-
-<details>
-<summary>How do I update or keep a backup?</summary>
-
-The app checks GitHub releases. You can use its update action, or close the app and replace the executable with the latest download. Back up your settings and journal in **Settings → Local data**. Portable mode keeps data in an adjacent `ETS2PresenceData` folder after restart.
-
-</details>
-
-<details>
-<summary>Can I install it through Steam Workshop?</summary>
-
-Download the Windows app from GitHub. A Workshop subscription cannot prepare and run this external Discord companion on its own.
-
-</details>
-
-Still stuck? [Ask for help](https://github.com/JesusCenMon/ETS2-Discord-Presence/discussions) or [report a reproducible bug](https://github.com/JesusCenMon/ETS2-Discord-Presence/issues/new/choose). English and Spanish are welcome.
-
-## Privacy
-
-Telemetry, journals, recordings and screen recognition are processed on your computer. Chosen activity information is sent to the local Discord client for publication. Update checks contact GitHub, and activity artwork may be fetched from GitHub. OBS uses a local address while enabled.
-
-Use privacy settings to control country, city, route and activity sharing. Before attaching logs or recordings to a public issue, remove private paths, usernames and location data you do not want to share.
-
-## Build and contribute
-
-Developers need Windows and the **.NET 10 SDK**. Players can use the release executable directly.
+Requires Windows and the **.NET 10 SDK**:
 
 ```powershell
 git clone https://github.com/JesusCenMon/ETS2-Discord-Presence.git
 cd ETS2-Discord-Presence
 dotnet test tests/Ets2DiscordPresence.Tests/Ets2DiscordPresence.Tests.csproj -c Release
-./scripts/build-release.ps1 -Tag v0.9.1
+./scripts/build-release.ps1 -Tag v1.0.0
 ```
 
-The script runs the existing tests, publishes a self-contained executable to `dist/standalone` and checks its bundled resources. See [CONTRIBUTING](CONTRIBUTING.md) for development, translation and release checks.
+Outputs a self-contained single-file executable under `dist/standalone/ETS2DiscordPresence.exe`, verifies embedded resources via `--self-test --diagnostics-json`, and writes the SHA-256 digest.
 
-Useful contributions include reproducible bug reports, English/Spanish wording improvements, city catalog corrections and screenshots from different Windows display scales. If the app helps your driving sessions, a star or a link shared with your trucking community helps others find it.
+---
 
-## Credits and license
+## Latest release · v1.0.0
 
-Created by **[JesusCenMon](https://github.com/JesusCenMon)**. Released under the [MIT license](LICENSE). This is an independent community project.
+- Complete WebView2 desktop client overhaul with frosted dark glass aesthetic, native HiDPI, DWM dark titlebar, and tray suspension.
+- Official ETS2 artwork gallery featuring offline **Nordic Horizons** plus 12 locally cached official DLC themes (*Iceland*, *Isle of Ireland*, *Coaches*, *Greece*, *West Balkans*, *Iberia*, *Road to the Black Sea*, *Beyond the Baltic Sea*, *Italia*, *Vive la France!*, *Scandinavia*, *Special Transport*).
+- English-first interface with instant `EN / ES` toggle, built-in FAQ/Help/About views, interactive European canvas map, replay player, and 4-phase custom Status Editor.
+- See [`CHANGELOG.md`](CHANGELOG.md) for the full version history.
 
-Includes [RenCloud's SCS telemetry plugin](https://github.com/RenCloud/scs-sdk-plugin/releases/tag/V.1.12.1), Microsoft [Fluent UI System Icons](https://github.com/microsoft/fluentui-system-icons), SCS SDK components, city data from [Koenvh1](https://github.com/Koenvh1/ETS2-City-Coordinate-Retriever) and [Trucker Mudgeon](https://github.com/truckermudgeon/truckermudgeon.github.io), and country flags from [Flagpedia](https://flagpedia.net/download). See [third-party notices](docs/THIRD_PARTY_NOTICES.md).
+---
 
-Euro Truck Simulator 2, Steam and Discord belong to their respective owners. Artwork is illustrative. This project is not affiliated with SCS Software, Valve or Discord.
+## Credits & Legal
+
+Created by **[JesusCenMon](https://github.com/JesusCenMon)** under the [MIT License](LICENSE). Includes [RenCloud's scs-sdk-plugin V.1.12.1](https://github.com/RenCloud/scs-sdk-plugin/releases/tag/V.1.12.1), SCS SDK components, city coordinates via [Koenvh1](https://github.com/Koenvh1/ETS2-City-Coordinate-Retriever) & [Trucker Mudgeon](https://github.com/truckermudgeon/truckermudgeon.github.io), and country flags from [Flagpedia](https://flagpedia.net/download). See [`docs/THIRD_PARTY_NOTICES.md`](docs/THIRD_PARTY_NOTICES.md).
+
+Euro Truck Simulator 2, SCS Software, Steam, and Discord are trademarks of their respective owners. This community tool is unaffiliated with SCS Software, Valve, Microsoft, or Discord.

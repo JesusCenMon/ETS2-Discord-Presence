@@ -1,5 +1,7 @@
 namespace Ets2DiscordPresence;
 
+internal sealed record PhaseTemplate(string First, string Second);
+
 internal sealed record AppOptions(
     string Layout = "full", bool Miles = false, bool Clock12 = false, string AlertMode = "normal",
     bool HighContrast = false, bool ReconnectNotice = false, bool RestNotice = false, bool SessionTimer = false,
@@ -13,7 +15,9 @@ internal sealed record AppOptions(
     bool ReduceMotion = false, int TableTextPercent = 100, int MonthlyGoal = 0, bool GoalDeliveries = false,
     string DiscordMode = "normal", Dictionary<string, DiscordProfile>? DiscordProfiles = null,
     bool RecognizeGameScreens = true, bool? RecognizeMap = null, bool? RecognizePhoto = null,
-    bool JournalFreeDrive = false, string AccentPreset = "amber")
+    bool JournalFreeDrive = false, string AccentPreset = "amber",
+    string DlcTheme = ThemeCatalog.DefaultThemeId, bool CloseToTray = true,
+    PhaseTemplate[]? PhaseTemplates = null, bool UseCustomTemplates = false)
 {
     public static string Distance(double km, bool miles, string format = "N0") =>
         $"{(miles ? km / 1.609344 : km).ToString(format)} {(miles ? "mi" : "km")}";

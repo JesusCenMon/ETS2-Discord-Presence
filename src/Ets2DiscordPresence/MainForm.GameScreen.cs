@@ -20,9 +20,8 @@ internal sealed partial class MainForm
     private int screenScanGeneration;
     private long lastGameScreenMatch;
 
-    private void AddGameScreenMenu()
+    private void AddGameScreenMenu(ToolStripMenuItem menu)
     {
-        var menu = new ToolStripMenuItem();
         var automatic = new ToolStripMenuItem();
         automatic.Click += (_, _) => SetGameScreen(null);
         menu.DropDownItems.Add(automatic);
@@ -44,7 +43,6 @@ internal sealed partial class MainForm
             automatic.Text = L("Automática", "Automatic");
             automatic.Checked = selectedGameScreen is null;
         };
-        trayMenu.Items.Add(menu);
     }
 
     private void SetGameScreen(GameScreen? screen)
@@ -70,7 +68,7 @@ internal sealed partial class MainForm
         var photoEnabled = preferences.Features.RecognizePhoto ?? preferences.Features.RecognizeGameScreens;
         if (!mapEnabled && !photoEnabled
             || !preferences.Sharing || privateForSession || privateUntil > DateTimeOffset.UtcNow
-            || demo || replayOpen || demoScenario is not null)
+            || demoUntil > DateTimeOffset.UtcNow || replayOpen)
             ResetScreenRecognition();
         else if (selectedGameScreen is null && !screenScanPending && now >= nextScreenScan)
         {
@@ -121,7 +119,7 @@ internal sealed partial class MainForm
                 if (previousScreen != recognizedScreen)
                 {
                     publishImmediately = true;
-                    BeginInvoke(RefreshPresence);
+                    if (!IsDisposed && IsHandleCreated) BeginInvoke(RefreshPresence);
                 }
                 // Confirm a positive candidate promptly instead of waiting for the next telemetry tick.
                 if (pass == 0 && result.Screen.HasValue && recognizedScreen != result.Screen)
@@ -159,7 +157,7 @@ internal sealed partial class MainForm
 
     private string ScreenDiagnostic() => selectedGameScreen is { } manual
         ? L("Actividad elegida manualmente: ", "Manually selected activity: ") + PresenceFormatter.ScreenTitle(manual, lastVehicleWasCoach, English)
-        : demo || demoScenario is not null || replayOpen
+        : demoUntil > DateTimeOffset.UtcNow || replayOpen
         ? L("La detección está detenida durante ejemplos y repeticiones locales.", "Detection is stopped during local demos and replays.")
         : !(preferences.Features.RecognizeMap ?? preferences.Features.RecognizeGameScreens)
         && !(preferences.Features.RecognizePhoto ?? preferences.Features.RecognizeGameScreens)

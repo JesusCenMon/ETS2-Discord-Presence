@@ -1,113 +1,175 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 using DiscordRPC;
+using Microsoft.Web.WebView2.Core;
+using Microsoft.Web.WebView2.WinForms;
 
 namespace Ets2DiscordPresence;
 
 internal sealed partial class MainForm : Form
 {
-    private static readonly TelemetrySnapshot Sample = new(false, true, "Maquinaria industrial para obras de infraestructura",
-        "Lyon", "Turín", -21_500, 27_000, 215_000, 12, 1, 9 * 60 + 30, 10_800, 390,
-        new TripSignals(770, 0, false, false, true, false, false, false, 15, 500, 200, 0, "example", "torino"),
-        new TruckInfo("Renault", "T High", 425, 700));
+    private static readonly TelemetrySnapshot SampleFreight = new(
+        false, true, "Excavator", "Oslo", "Bergen", 11_200, -42_800, 215_000, 12,
+        1, 14 * 60 + 20, 9_400, 460,
+        new TripSignals(1180, 0, false, false, true, false, false, false, 22.5f, 14_820, 310, 0, "demo-freight", "bergen", 18450),
+        new TruckInfo("Volvo", "FH16 780", 485, 800, 1620));
 
-    private readonly System.Windows.Forms.Timer timer = new() { Interval = 2000 };
+    private static readonly TelemetrySnapshot SampleRoam = new(
+        false, false, "", "", "", -65_398, 48_701, 0, 12,
+        1, 16 * 60 + 10, 0, 0,
+        new TripSignals(0, 0, false, false, false, false, false, false, 21.1f, 38_410, 420, 0, "demo-roam"),
+        new TruckInfo("Scania", "S730 Highline", 610, 1000, 2180));
+
+    private static readonly TelemetrySnapshot SampleCoach = new(
+        false, true, "", "Lyon", "Paris", -21_500, 27_000, 192_000, 12,
+        1, 11 * 60 + 45, 7_800, 465,
+        new TripSignals(980, 0, false, false, true, false, false, false, 25.0f, 9_210, 265, 0, "demo-coach", "paris"),
+        new TruckInfo("Volvo", "9700 DD", 390, 600, 1340),
+        Coach: true);
+
+    private readonly System.Windows.Forms.Timer timer = new() { Interval = 1500 };
+    private readonly System.Windows.Forms.Timer presenceTimer = new() { Interval = 500 };
     private readonly DiscordRpcClient discord = new(DiscordIdentity.ApplicationId);
     private readonly CancellationTokenSource lifetime = new();
-    private CityLookup cities;
-    private TripJournal journal;
-    private TripEntry? completedTrip;
-    private static bool isLight => Application.ColorMode != SystemColorMode.Dark
-        && (Application.ColorMode != SystemColorMode.System || Application.SystemColorMode != SystemColorMode.Dark)
-        || SystemInformation.HighContrast;
+    private readonly HttpClient previewClient = new() { Timeout = TimeSpan.FromSeconds(5) };
     private readonly Icon appIcon;
     private readonly NotifyIcon tray;
     private readonly ContextMenuStrip trayMenu = new();
-    private readonly bool startMinimized;
-    private FormWindowState restoredWindowState = FormWindowState.Normal;
-    private readonly ToolStripMenuItem trayPause = new();
+    private readonly ToolStripMenuItem trayHeader = new() { Enabled = false };
+    private readonly ToolStripMenuItem trayDiscordHeader = new() { Enabled = false };
+    private readonly ToolStripMenuItem trayOpen = new();
+    private readonly ToolStripMenuItem trayPause15 = new();
+    private readonly ToolStripMenuItem trayPause60 = new();
+    private readonly ToolStripMenuItem trayResume = new();
+    private readonly ToolStripMenuItem trayDiscreet = new();
+    private readonly ToolStripMenuItem trayHideDest = new();
+    private readonly ToolStripMenuItem trayDemo = new();
+    private readonly ToolStripMenuItem trayDataDir = new();
+    private readonly ToolStripMenuItem trayExit = new();
+    private readonly ToolStripMenuItem trayScreenMenu = new();
+
+    private readonly WebView2 webView = new() { Dock = DockStyle.Fill };
+    private UiServer? uiServer;
+    private bool webReady;
+    private bool allowRealExit;
+
+    private CityLookup cities;
+    private string? activeCatalog;
+    private TripJournal journal;
+    private TripEntry? completedTrip;
     private AppSettings preferences = AppSettings.Load();
-    private readonly string initialTheme;
     private readonly PresencePublication publication = new();
-    private readonly System.Windows.Forms.Timer presenceTimer = new() { Interval = 500 };
     private PresenceText? pendingPresence;
-    private bool publishImmediately;
-    private StreamWriter? recording;
-    private long recordingStarted;
-    private DateTime? activityStarted;
-    private string? activityKey;
+    private volatile PresenceText? lastSent;
     private volatile bool discordReady;
     private volatile bool discordWasReady;
+    private volatile bool discordConfirmed;
+    private string? lastDiscordError;
+    private long lastDiscordConnection;
+    private long lastDiscordAcknowledgement;
     private int connectionGeneration;
-    private bool demo;
-    private bool restartNeeded;
-    private bool gamePrepared;
-    private bool canLocateGame;
+    private bool publishImmediately;
+
+    private TelemetrySnapshot? liveSnapshot;
+    private bool gameRunning;
+    private DateTime? sessionStarted;
+    private DateTime? activityStarted;
+    private string? activityKey;
+    private string? readerError;
     private string? setupError;
     private string? settingsError;
+    private string? quotaWarning;
     private string? gamePath;
-    private AppUpdate? availableUpdate;
+    private bool gamePrepared;
+    private bool canLocateGame;
+    private bool restartNeeded;
     private long nextGameCheck;
     private ulong? lastFrame;
     private long lastFrameAt;
+    private long lastGoodTelemetryAt;
+    private long lastKnownCountryAt;
+    private uint? lastRevision;
     private string? city;
     private string? cityCandidate;
     private int citySamples;
-    private string? countryCandidate;
     private string? currentCountry;
+    private string? countryCandidate;
     private int countrySamples;
-    private uint? lastRevision;
+
+    private double? lastRemaining;
+    private float? lastEta;
+    private string? lastRouteKey;
+    private double? etaDeltaMinutes;
+    private long routeChangedUntil;
+    private bool routeRecalculated;
+    private int stableRouteSamples;
+    private bool lowFuel;
+    private int previousFuelThreshold;
+    private bool fuelAlerted;
+    private string? fuelTruck;
+    private bool connectedBefore;
+    private bool restAlerted;
+
+    private bool privateDestination;
+    private DateTimeOffset? privateUntil;
+    private bool privateForSession;
+    private DateTimeOffset? pauseUntil;
+    private DateTimeOffset? demoUntil;
+    private string demoScenario = "job";
+    private bool replayOpen;
+    private StreamWriter? recording;
+    private long recordingStarted;
+    private string? recordingPath;
+    private BrowserOverlay? overlay;
+    private AppUpdate? availableUpdate;
+    private DateTimeOffset? updateCheckedAt;
+    private bool updateCheckFailed;
+    private bool updateDownloading;
+    private int updateProgressPercent;
+    private bool retentionChecked;
+    private bool hotkeyRegistered;
+    private bool pauseHotkeyRegistered;
+    private const int PrivacyHotkeyId = 81;
+
+    private readonly Dictionary<string, (ArtworkAvailability Status, long Until)> activityArtworkChecks = [];
+    private readonly HashSet<string> artworkChecksPending = [];
+    private readonly List<string> toastQueue = [];
+    private string? latestStateJson;
+    private readonly object stateLock = new();
+    private string? lastTrayTip;
+    private readonly bool startMinimized;
+    private FormWindowState restoredWindowState = FormWindowState.Normal;
+
+    private bool English => !string.Equals(preferences.Language, "es", StringComparison.OrdinalIgnoreCase);
+    private string L(string es, string en) => English ? en : es;
+    internal static DateTime StartOfWeek(DateTime date) => date.Date.AddDays(-((int)date.DayOfWeek + 6) % 7);
 
     public MainForm(bool startMinimized = false)
     {
-        initialTheme = preferences.Theme;
         this.startMinimized = startMinimized;
         journal = new TripJournal(LocalData.JournalPath(preferences.DriverProfile));
         Text = "ETS2 Discord Presence";
-        ClientSize = new Size(1160, 760);
-        MinimumSize = new Size(420, 410);
-        AutoScaleMode = AutoScaleMode.Dpi;
+        ClientSize = new Size(1180, 780);
+        MinimumSize = new Size(920, 620);
         StartPosition = FormStartPosition.CenterScreen;
-        DoubleBuffered = true;
+        BackColor = Color.FromArgb(11, 13, 18);
+        ForeColor = Color.FromArgb(241, 243, 247);
+
         using var iconData = AppResources.Open("ets2-presence.ico");
         appIcon = new Icon(iconData);
         Icon = appIcon;
+
         using var cityData = AppResources.Open("cities_default.json");
         cities = new CityLookup(cityData);
         LoadCatalog();
-        BuildLayout();
 
-        tray = new NotifyIcon { Icon = appIcon, Text = Text, Visible = true, ContextMenuStrip = trayMenu };
-        var trayHomeIcon = LoadFluent("home");
-        var trayPauseIcon = LoadFluent("pause");
-        var trayExitIcon = LoadFluent("sign_out");
-        trayMenu.Items.Add("Abrir panel", trayHomeIcon, (_, _) => RestoreWindow());
-        trayPause.Click += (_, _) => ToggleSharing();
-        trayPause.Image = trayPauseIcon;
-        trayMenu.Items.Add(trayPause);
-        var discordModes = new ToolStripMenuItem("Perfil de Discord");
-        foreach (var (key, spanish, english) in new[] { ("normal", "Normal", "Normal"), ("stream", "Stream", "Stream"), ("private", "Privado", "Private") })
-        {
-            var item = new ToolStripMenuItem(spanish);
-            item.Click += (_, _) => SwitchDiscordProfile(key);
-            trayMenu.Opening += (_, _) => { item.Text = L(spanish, english); item.Checked = preferences.Features.DiscordMode == key; };
-            discordModes.DropDownItems.Add(item);
-        }
-        trayMenu.Opening += (_, _) => discordModes.Text = L("Perfil de Discord", "Discord profile");
-        trayMenu.Items.Add(discordModes);
-        AddGameScreenMenu();
-        trayQuick.Click += (_, _) => ShowTrayQuickPanel();
-        trayMenu.Items.Add("Licencias", null, (_, _) => ShowLicenses());
-        trayMenu.Items.Add("Salir", trayExitIcon, (_, _) => Close());
-        trayMenu.Disposed += (_, _) =>
-        {
-            trayHomeIcon.Dispose();
-            trayPauseIcon.Dispose();
-            trayExitIcon.Dispose();
-        };
-        trayMenu.Items.Insert(1, trayQuick);
+        webView.DefaultBackgroundColor = Color.FromArgb(11, 13, 18);
+        Controls.Add(webView);
+
+        tray = new NotifyIcon { Icon = appIcon, Text = "ETS2 Discord Presence", Visible = true, ContextMenuStrip = trayMenu };
+        BuildTrayMenu();
         tray.DoubleClick += (_, _) => RestoreWindow();
-        UpdateSharingControls();
 
         if (startMinimized)
         {
@@ -117,24 +179,12 @@ internal sealed partial class MainForm : Form
 
         Resize += (_, _) =>
         {
-            if (WindowState == FormWindowState.Minimized && Visible) Hide();
-            else if (WindowState != FormWindowState.Minimized) restoredWindowState = WindowState;
-            ScheduleLayout();
+            if (WindowState == FormWindowState.Minimized && Visible && preferences.Features.CloseToTray)
+                HideToTray();
+            else if (WindowState != FormWindowState.Minimized)
+                restoredWindowState = WindowState;
         };
-        VisibleChanged += (_, _) =>
-        {
-            if (Disposing || IsDisposed) return;
-            if (!Visible) { idleWarmup.Stop(); previewLoad?.Cancel(); }
-            else if (warmRecordings is null) idleWarmup.Start();
-        };
-        ResizeEnd += (_, _) => { layoutDelay.Stop(); ArrangeLayout(); };
-        DpiChanged += (_, _) =>
-        {
-            using var redraw = new UiRedrawScope(appShell);
-            appShell.SuspendLayout();
-            try { ResizeShell(); ScaleText(this); ArrangeLayout(); }
-            finally { appShell.ResumeLayout(true); }
-        };
+
         timer.Tick += (_, _) => RefreshPresence();
         presenceTimer.Tick += (_, _) =>
         {
@@ -143,66 +193,94 @@ internal sealed partial class MainForm : Form
             pendingPresence = null;
             if (!discordReady) return;
             Publish(presence);
-            RenderPreview(lastSent, null);
+            BroadcastState();
         };
-        toggle.Click += (_, _) => ToggleSharing();
-        locate.Click += (_, _) => LocateGame();
-        launch.Click += (_, _) => OpenExternal("steam://rungameid/227300");
-        ApplyCompactSize();
-        ApplyLanguage();
-        ConfigurePanels();
-        Restyle(this);
-        ScaleText(this);
+
         RememberWindow(this, "main");
-        interactionFilter = new InteractionFilter(this);
-        Application.AddMessageFilter(interactionFilter);
-        Shown += (_, _) => { StartQualityMonitor(); Start(); };
+        Shown += async (_, _) => await InitializeAsync();
         FormClosing += (_, args) =>
         {
-            if (args.CloseReason is not (CloseReason.WindowsShutDown or CloseReason.TaskManagerClosing)
-                && GuardSettingsNavigation(Close)) args.Cancel = true;
+            if (!allowRealExit && args.CloseReason == CloseReason.UserClosing && preferences.Features.CloseToTray)
+            {
+                args.Cancel = true;
+                HideToTray();
+            }
         };
-        FormClosed += (_, _) =>
-        {
-            SaveLandingPage();
-            landingSave?.Dispose();
-            ClearLibraryPages();
-            StopQualityMonitor();
-            if (interactionFilter is not null) Application.RemoveMessageFilter(interactionFilter);
-            motion?.Dispose();
-            lifetime.Cancel();
-            layoutDelay.Dispose();
-            previewLoad?.Cancel();
-            foreach (var cached in previewImages.Values) cached.Image.Dispose();
-            timer.Dispose();
-            presenceTimer.Dispose();
-            photoWatcher?.Dispose();
-            discord.Dispose();
-            tray.Dispose();
-            trayMenu.Dispose();
-            var closingDrive = journal.ObserveDrive(null, DateTimeOffset.UtcNow, Environment.TickCount64, false, false);
-            if (closingDrive?.JourneyType == "coach" && recordedJob?.StartsWith("coach|", StringComparison.Ordinal) == true
-                && recordingPath is { } closingPath && recordingFrames > 0)
-                journal.AttachRecording(closingDrive.Id, Path.GetFileName(closingPath));
-            journal.Flush();
-            overlay?.Dispose();
-            FinishRecording();
-            captureWindow?.Close();
-            quickWindow?.Close();
-            appIcon.Dispose();
-            lifetime.Dispose();
-        };
+        FormClosed += (_, _) => ShutdownResources();
     }
 
-    private async void Start()
+    private async Task InitializeAsync()
     {
-        if (startMinimized) Hide();
+        ApplyDarkTitlebar();
+        try
+        {
+            uiServer = new UiServer(GetLatestStateJson, HandleApiRequestAsync);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, $"Could not start local UI server: {ex.Message}", Text, MessageBoxButtons.OK, MessageBoxIcon.Error);
+            allowRealExit = true;
+            Close();
+            return;
+        }
+
+        StartBackendServices();
+        RefreshPresence();
+
+        try
+        {
+            var env = await CoreWebView2Environment.CreateAsync(userDataFolder: Path.Combine(LocalData.Folder, "webview2"));
+            if (IsDisposed) return;
+            await webView.EnsureCoreWebView2Async(env);
+            if (IsDisposed) return;
+
+            var core = webView.CoreWebView2;
+            core.Settings.AreDefaultContextMenusEnabled = false;
+            core.Settings.IsStatusBarEnabled = false;
+            core.Settings.AreDevToolsEnabled = false;
+            core.Settings.IsZoomControlEnabled = false;
+            core.NavigationStarting += (_, args) =>
+            {
+                if (!args.Uri.StartsWith(uiServer.Url, StringComparison.OrdinalIgnoreCase))
+                    args.Cancel = true;
+            };
+            core.NewWindowRequested += (_, args) =>
+            {
+                args.Handled = true;
+                if (Uri.TryCreate(args.Uri, UriKind.Absolute, out var uri) && uri.Scheme is "https" or "http")
+                    OpenExternal(uri.ToString());
+            };
+            core.ProcessFailed += (_, args) =>
+            {
+                if (args.ProcessFailedKind == CoreWebView2ProcessFailedKind.RenderProcessExited && !IsDisposed)
+                    BeginInvoke(() => webView.Reload());
+            };
+
+            webReady = true;
+            webView.Source = new Uri(uiServer.Url);
+            if (startMinimized) HideToTray();
+        }
+        catch (Exception)
+        {
+            var msg = L(
+                "No se pudo inicializar Microsoft Edge WebView2 Runtime.\n\nInstálalo desde developer.microsoft.com/microsoft-edge/webview2/ y vuelve a abrir ETS2 Discord Presence.",
+                "Could not initialize Microsoft Edge WebView2 Runtime.\n\nInstall it from developer.microsoft.com/microsoft-edge/webview2/ and reopen ETS2 Discord Presence.");
+            MessageBox.Show(this, msg, Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            OpenExternal("https://developer.microsoft.com/microsoft-edge/webview2/");
+            allowRealExit = true;
+            Close();
+        }
+    }
+
+    private void StartBackendServices()
+    {
         if (AppSettings.RecoveredSettings)
             settingsError = L("Se recuperó la última copia válida de los ajustes.", "Recovered the last valid copy of your settings.");
         AppUpdater.CleanWorker(Application.ExecutablePath);
         if (AppUpdater.ConsumeFailure(Application.ExecutablePath) is { } failure)
             settingsError = L("La actualización no se pudo completar.", "The update could not be completed.")
                 + (failure.Length == 0 ? "" : $" {failure}");
+
         discord.OnReady += (_, _) =>
         {
             discordWasReady = true;
@@ -210,6 +288,7 @@ internal sealed partial class MainForm : Form
             lastDiscordError = null;
             Interlocked.Increment(ref connectionGeneration);
             discordReady = true;
+            if (!IsDisposed && IsHandleCreated) BeginInvoke(RefreshPresence);
         };
         discord.OnPresenceUpdate += (_, message) =>
         {
@@ -217,14 +296,26 @@ internal sealed partial class MainForm : Form
             discordConfirmed = discordReady && sent is not null && message.Presence is { } ack
                 && ack.Details == sent.Details && ack.State == sent.State;
             if (discordConfirmed) Interlocked.Exchange(ref lastDiscordAcknowledgement, DateTimeOffset.UtcNow.ToUnixTimeSeconds());
+            if (!IsDisposed && IsHandleCreated) BeginInvoke(BroadcastState);
         };
-        discord.OnClose += (_, _) => { discordReady = false; discordConfirmed = false; };
-        discord.OnConnectionFailed += (_, _) => { discordReady = false; discordConfirmed = false; lastDiscordError = "connection_failed"; };
+        discord.OnClose += (_, _) =>
+        {
+            discordReady = false;
+            discordConfirmed = false;
+            if (!IsDisposed && IsHandleCreated) BeginInvoke(BroadcastState);
+        };
+        discord.OnConnectionFailed += (_, _) =>
+        {
+            discordReady = false;
+            discordConfirmed = false;
+            lastDiscordError = "connection_failed";
+            if (!IsDisposed && IsHandleCreated) BeginInvoke(BroadcastState);
+        };
+
         discord.Initialize();
         DiscoverGame();
-        RefreshPresence();
         timer.Start();
-        _ = CheckReleaseArtworkAsync();
+
         if (!retentionChecked)
         {
             retentionChecked = true;
@@ -236,154 +327,179 @@ internal sealed partial class MainForm : Form
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException) { }
             });
         }
-
-        await RefreshUpdateAsync();
+        _ = RefreshUpdateAsync();
     }
 
-    private DateTimeOffset? updateCheckedAt;
-    private bool updateCheckFailed;
-
-    private async Task RefreshUpdateAsync()
+    private void ShutdownResources()
     {
-        try
-        {
-            var preview = preferences.PreviewUpdates;
-            var release = await DesktopServices.CheckForUpdateAsync(preview, lifetime.Token);
-            if (!IsDisposed && preview == preferences.PreviewUpdates)
-            {
-                availableUpdate = release;
-                updateCheckedAt = DateTimeOffset.Now;
-                updateCheckFailed = false;
-            }
-        }
-        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or System.Text.Json.JsonException)
-        {
-            if (!IsDisposed) updateCheckFailed = true;
-        }
+        lifetime.Cancel();
+        timer.Dispose();
+        presenceTimer.Dispose();
+        photoWatcher?.Dispose();
+        try { discord.ClearPresence(); } catch { }
+        discord.Dispose();
+        tray.Visible = false;
+        tray.Dispose();
+        trayMenu.Dispose();
+
+        var closingDrive = journal.ObserveDrive(null, DateTimeOffset.UtcNow, Environment.TickCount64, false, false);
+        if (closingDrive?.JourneyType == "coach" && recordedJob?.StartsWith("coach|", StringComparison.Ordinal) == true
+            && recordingPath is { } closingPath && recordingFrames > 0)
+            journal.AttachRecording(closingDrive.Id, Path.GetFileName(closingPath));
+        journal.Flush();
+        overlay?.Dispose();
+        FinishRecording();
+        uiServer?.Dispose();
+        previewClient.Dispose();
+        appIcon.Dispose();
+        lifetime.Dispose();
     }
 
-    private void DiscoverGame()
+    private async void HideToTray()
     {
-        nextGameCheck = Environment.TickCount64 + 15_000;
-        try
+        ShowInTaskbar = false;
+        Hide();
+        webView.Visible = false;
+        if (webReady && webView.CoreWebView2 is { } core)
         {
-            var detected = SteamLocator.IsValidGamePath(preferences.GamePath)
-                ? preferences.GamePath : SteamLocator.FindGame();
-            if (detected != gamePath || (!gamePrepared && setupError is null)) PrepareGame(detected);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            SetSetupError(L("No se pudo leer la biblioteca de Steam. Usa Buscar ETS2.", "The Steam library could not be read. Use Locate ETS2."), allowBrowse: true);
-        }
-    }
-
-    private void PrepareGame(string? path)
-    {
-        gamePath = path;
-        setupError = null;
-        if (preferences.ReaderDisabled)
-        {
-            gamePrepared = true;
-            canLocateGame = path is null;
-            return;
-        }
-        canLocateGame = false;
-        if (path is null)
-        {
-            SetSetupError(L("ETS2 no aparece en Steam. Selecciona su carpeta.", "ETS2 was not found in Steam. Select its folder."), allowBrowse: true);
-            return;
-        }
-        try
-        {
-            restartNeeded = PluginInstaller.Prepare(path) && IsGameRunning();
-            gamePrepared = true;
-        }
-        catch (UnauthorizedAccessException)
-        {
-            SetSetupError(L("Windows protegió la carpeta de ETS2. Abre esta app como administrador para prepararla.", "Windows protected the ETS2 folder. Run this app as administrator to prepare it."), allowBrowse: false);
-        }
-        catch (Exception ex) when (ex is IOException or InvalidOperationException or InvalidDataException)
-        {
-            SetSetupError(ex.Message, allowBrowse: !SteamLocator.IsValidGamePath(path));
+            try { await core.TrySuspendAsync(); }
+            catch (Exception) { }
         }
     }
 
-    private void SetSetupError(string message, bool allowBrowse)
+    internal void RestoreWindow()
     {
-        gamePrepared = false;
-        setupError = message;
-        canLocateGame = allowBrowse;
+        if (IsDisposed) return;
+        webView.Visible = true;
+        ShowInTaskbar = true;
+        Show();
+        WindowState = restoredWindowState == FormWindowState.Minimized ? FormWindowState.Normal : restoredWindowState;
+        Activate();
+        BeginInvoke(() =>
+        {
+            if (IsDisposed) return;
+            RefreshPresence();
+            BroadcastState();
+        });
     }
 
-    private void LocateGame()
+    private void BuildTrayMenu()
     {
-        using var picker = new FolderBrowserDialog { Description = L("Selecciona la carpeta de Euro Truck Simulator 2", "Select the Euro Truck Simulator 2 folder") };
-        if (picker.ShowDialog(this) != DialogResult.OK) return;
-        PrepareGame(picker.SelectedPath);
-        if (gamePrepared) SavePreferences(preferences with { GamePath = picker.SelectedPath });
+        trayMenu.Items.AddRange([
+            trayHeader,
+            trayDiscordHeader,
+            new ToolStripSeparator(),
+            trayOpen,
+            new ToolStripSeparator(),
+            trayPause15,
+            trayPause60,
+            trayResume,
+            new ToolStripSeparator(),
+            trayDiscreet,
+            trayHideDest,
+            trayScreenMenu,
+            trayDemo,
+            trayDataDir,
+            new ToolStripSeparator(),
+            trayExit
+        ]);
+
+        trayOpen.Click += (_, _) => RestoreWindow();
+        trayPause15.Click += (_, _) => { PauseForMinutes(15); };
+        trayPause60.Click += (_, _) => { PauseForMinutes(60); };
+        trayResume.Click += (_, _) => { ResumeSharing(); };
+        trayDiscreet.Click += (_, _) => { ToggleDiscreetMode(); };
+        trayHideDest.Click += (_, _) => { ToggleDestinationPrivacy(); };
+        trayDemo.Click += (_, _) => { ToggleDemoMode("job"); };
+        trayDataDir.Click += (_, _) => OpenExternal(LocalData.Folder);
+        trayExit.Click += (_, _) => { allowRealExit = true; Close(); };
+
+        AddGameScreenMenu(trayScreenMenu);
+        trayMenu.Opening += (_, _) => UpdateTrayMenuLabels();
+        UpdateTrayMenuLabels();
+    }
+
+    private void UpdateTrayMenuLabels()
+    {
+        var paused = !preferences.Sharing || pauseUntil > DateTimeOffset.UtcNow || privateForSession || privateUntil > DateTimeOffset.UtcNow;
+        trayHeader.Text = "ETS2: " + CurrentGamePhaseLabel();
+        trayDiscordHeader.Text = "Discord: " + CurrentDiscordStatusLabel();
+        trayOpen.Text = L("Abrir ETS2 Discord Presence", "Open ETS2 Discord Presence");
+        trayPause15.Text = L("Pausar 15 minutos", "Pause 15 minutes");
+        trayPause60.Text = L("Pausar 1 hora", "Pause 1 hour");
+        trayResume.Text = L("Reanudar presencia", "Resume presence");
+        trayResume.Enabled = paused;
+        trayDiscreet.Text = L("Modo discreto (Solo juego)", "Discreet mode (Game only)");
+        trayDiscreet.Checked = preferences.Features.DiscordMode == "private";
+        trayHideDest.Text = L("Ocultar destino en Discord", "Hide destination on Discord");
+        trayHideDest.Checked = privateDestination;
+        trayDemo.Text = demoUntil > DateTimeOffset.UtcNow
+            ? L("Detener demo", "Stop demo")
+            : L("Probar presencia (Demo 1m)", "Test presence (1m Demo)");
+        trayDataDir.Text = L("Abrir carpeta de datos", "Open data folder");
+        trayExit.Text = L("Salir", "Quit");
+    }
+
+    private string CurrentGamePhaseLabel()
+    {
+        if (demoUntil > DateTimeOffset.UtcNow) return "Demo";
+        if (!gameRunning) return L("Cerrado", "Closed");
+        if (liveSnapshot is null) return L("Esperando partida", "Waiting for session");
+        if (liveSnapshot.Paused) return L("En pausa", "Paused");
+        if (liveSnapshot.Coach) return liveSnapshot.OnJob ? L("Ruta de autobús", "Coach route") : L("Autobús libre", "Coach free drive");
+        return liveSnapshot.OnJob ? L("En entrega", "On delivery") : L("Conducción libre", "Free driving");
+    }
+
+    private string CurrentDiscordStatusLabel()
+    {
+        if (preferences.Features.DiscordMode == "private") return L("Discreto", "Discreet");
+        if (pauseUntil > DateTimeOffset.UtcNow) return L("Pausado", "Paused");
+        if (!preferences.Sharing || privateForSession || privateUntil > DateTimeOffset.UtcNow) return L("Oculto", "Hidden");
+        if (!discordReady) return discordWasReady ? L("Reconectando…", "Reconnecting…") : L("Abre Discord de escritorio", "Open Discord desktop");
+        if (lastSent is null) return L("En espera", "Standby");
+        return discordConfirmed ? L("Actividad aceptada", "Activity accepted") : L("Sincronizando…", "Syncing…");
+    }
+
+    private void PauseForMinutes(int minutes)
+    {
+        demoUntil = null;
+        pauseUntil = DateTimeOffset.UtcNow.AddMinutes(Math.Clamp(minutes, 1, 240));
+        publishImmediately = true;
         RefreshPresence();
     }
 
-    private System.Windows.Forms.Timer? landingSave;
-
-    private void RememberLandingPage(string page)
+    private void ResumeSharing()
     {
-        preferences = preferences with { Options = preferences.Features with { LastSection = page } };
-        if (landingSave is null)
+        pauseUntil = null;
+        privateForSession = false;
+        privateUntil = null;
+        if (!preferences.Sharing)
+            SavePreferences(preferences with { Sharing = true });
+        else
         {
-            landingSave = new System.Windows.Forms.Timer { Interval = 450 };
-            landingSave.Tick += (_, _) => SaveLandingPage();
-        }
-        landingSave.Stop();
-        landingSave.Start();
-    }
-
-    private void SaveLandingPage()
-    {
-        if (landingSave?.Enabled != true) return;
-        landingSave.Stop();
-        try { preferences.Save(); }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            settingsError = L("No se pudo guardar la última sección.", "Could not save the last section.");
-        }
-    }
-
-    private void SavePreferences(AppSettings updated)
-    {
-        try
-        {
-            updated.Save();
-            if (!string.Equals(preferences.DriverProfile, updated.DriverProfile, StringComparison.OrdinalIgnoreCase))
-            {
-                journal.ObserveDrive(null, DateTimeOffset.UtcNow, Environment.TickCount64, false, false);
-                journal.Flush();
-                journal = new TripJournal(LocalData.JournalPath(updated.DriverProfile));
-                completedTrip = null;
-            }
-            var themeChanged = preferences.Theme != updated.Theme || preferences.Features.AccentPreset != updated.Features.AccentPreset;
-            var channelChanged = preferences.PreviewUpdates != updated.PreviewUpdates;
             publishImmediately = true;
-            preferences = updated;
-            if (channelChanged)
-            {
-                availableUpdate = null;
-                _ = RefreshUpdateAsync();
-            }
-            if (themeChanged) ApplyShellTheme();
-            settingsError = null;
+            RefreshPresence();
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+    }
+
+    private void ToggleDiscreetMode()
+    {
+        var nextMode = preferences.Features.DiscordMode == "private" ? "normal" : "private";
+        SwitchDiscordProfile(nextMode);
+    }
+
+    private void ToggleDemoMode(string scenario)
+    {
+        if (demoUntil > DateTimeOffset.UtcNow && demoScenario == scenario)
         {
-            if (!updated.Sharing && preferences.Sharing)
-            {
-                preferences = preferences with { Sharing = false };
-                publishImmediately = true;
-                settingsError = L("Publicación pausada. Windows impidió guardar la pausa para el próximo inicio.",
-                    "Publishing paused. Windows could not save the pause for next startup.");
-            }
-            else settingsError = L("Windows no permitió guardar tus preferencias.", "Windows did not allow saving your settings.");
+            demoUntil = null;
         }
+        else
+        {
+            demoScenario = scenario is "roam" or "job" or "coach" or "paused" ? scenario : "job";
+            demoUntil = DateTimeOffset.UtcNow.AddMinutes(1);
+        }
+        publishImmediately = true;
         RefreshPresence();
     }
 
@@ -400,31 +516,32 @@ internal sealed partial class MainForm : Form
 
     private void ToggleSharing()
     {
+        if (pauseUntil > DateTimeOffset.UtcNow || privateForSession || privateUntil > DateTimeOffset.UtcNow)
+        {
+            ResumeSharing();
+            return;
+        }
         SavePreferences(preferences with { Sharing = !preferences.Sharing });
-        UpdateSharingControls();
     }
 
-    private void UpdateSharingControls()
+    private void ToggleDestinationPrivacy()
     {
-        var action = preferences.Sharing ? L("Pausar publicación", "Pause publishing") : L("Reanudar publicación", "Resume publishing");
-        toggle.Text = $"{(preferences.Sharing ? "Ⅱ" : "▶")}  {action}";
-        trayPause.Text = action;
+        privateDestination = !privateDestination;
+        publishImmediately = true;
+        RefreshPresence();
     }
 
     private void RefreshPresence()
     {
-        using var measurement = MeasureNavigation("telemetry-refresh");
-        var renderUi = Visible && WindowState != FormWindowState.Minimized && !UiBusy;
-        var ready = discordReady && demoScenario != "offline";
-        SetStatus(discordStatus, ready ? L("Discord · Conectado", "Discord · Connected") :
-            discordWasReady ? L("Discord · Reconectando…", "Discord · Reconnecting…") : L("Discord · Esperando la app de escritorio", "Discord · Waiting for desktop app"), ready);
-
         var now = Environment.TickCount64;
+        var utcNow = DateTimeOffset.UtcNow;
+        var ready = discordReady;
         var running = IsGameRunning();
         gameRunning = running;
         if (running) WatchGamePhotos();
         if (running) sessionStarted ??= DateTime.UtcNow;
         else { sessionStarted = null; privateForSession = false; }
+
         if (!preferences.Features.ObsBrowser && overlay is not null)
         {
             overlay.Dispose();
@@ -432,6 +549,7 @@ internal sealed partial class MainForm : Form
         }
         try { StartOverlay(); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Net.Sockets.SocketException) { }
+
         RunScheduledBackup();
         if (!running) restartNeeded = false;
         if (now >= nextGameCheck && (!gamePrepared || !SteamLocator.IsValidGamePath(gamePath))) DiscoverGame();
@@ -445,6 +563,7 @@ internal sealed partial class MainForm : Form
         }
         else lastRevision = null;
         readerError = readError;
+
         var frozen = telemetry is not null && !IsFresh(telemetry, now);
         if (frozen) telemetry = null;
         if (!running || frozen || telemetry is null && now - lastGoodTelemetryAt > 4500) ResetLocation(running);
@@ -455,183 +574,206 @@ internal sealed partial class MainForm : Form
         }
 
         liveSnapshot = telemetry;
-        hasShellStatus = true;
-        shellGameOpen = running;
-        shellDiscordReady = ready;
-        if (renderUi) { UpdateShellLabels(); RenderPresentationStatus(); }
         var gameScreen = DetectGameScreen(running, telemetry, now);
-        locate.Visible = canLocateGame && telemetry is null;
-        launch.Visible = !running;
-        var status = telemetry is not null ? L("ETS2 · Viaje detectado", "ETS2 · Trip detected") : frozen ? L("ETS2 · Datos detenidos", "ETS2 · Data stopped")
-            : setupError is not null ? L("ETS2 · Revisar preparación", "ETS2 · Check setup")
-            : running ? L("ETS2 · Esperando la partida", "ETS2 · Waiting for game session") : L("ETS2 · Cerrado", "ETS2 · Closed");
-        SetStatus(gameStatus, status, telemetry is not null);
-
         var nearby = telemetry is null ? null : TrackCity(cities.FindNearby(telemetry.X, telemetry.Z));
         if (telemetry is not null) TrackCountry(cities.FindCountry(telemetry.X, telemetry.Z), now);
-        var ending = journal.Observe(telemetry?.Coach == true ? null : telemetry, DateTimeOffset.UtcNow, now, countrySamples >= 3 ? currentCountry : null);
-        var sessionEnding = journal.ObserveDrive(telemetry, DateTimeOffset.UtcNow, now, preferences.Features.JournalFreeDrive, running);
-        UpdateLiveNotices(telemetry, discordReady);
+
+        var ending = journal.Observe(telemetry?.Coach == true ? null : telemetry, utcNow, now, countrySamples >= 3 ? currentCountry : null);
+        var sessionEnding = journal.ObserveDrive(telemetry, utcNow, now, preferences.Features.JournalFreeDrive, running);
+        UpdateLiveNotices(telemetry, ready);
         UpdateRecording(telemetry, ending ?? (sessionEnding?.JourneyType == "coach" ? sessionEnding : null), now);
+
         if (ending is not null) completedTrip = ending;
         else if (telemetry?.OnJob == true) completedTrip = null;
-        var simulated = demo || replayOpen || demoScenario is not null;
-        var trip = demoScenario switch
+
+        var demoActive = demoUntil > utcNow;
+        if (demoUntil is not null && !demoActive) demoUntil = null;
+        if (pauseUntil is not null && pauseUntil <= utcNow) pauseUntil = null;
+
+        var simulated = demoActive || replayOpen;
+        var trip = demoActive ? demoScenario switch
         {
-            "pause" => Sample with { Paused = true },
-            "roam" => Sample with
-            {
-                OnJob = false,
-                Cargo = "",
-                SourceCity = "",
-                DestinationCity = "",
-                X = -65398,
-                Z = 48701,
-                RouteDistanceMeters = 0
-            },
-            "offline" => null,
-            "job" => Sample,
-            "coach" => Sample with
-            {
-                Coach = true,
-                Cargo = "",
-                SourceCity = "Lyon",
-                DestinationCity = "París",
-                Truck = new TruckInfo("Volvo", "9700 DD", 350, 600)
-            },
-            _ => demo ? Sample : telemetry
-        };
-        var isExample = demo || demoScenario is not null;
-        var displayedCity = demoScenario == "roam" ? "Madrid" : isExample ? "Chambéry" : nearby;
+            "paused" => SampleFreight with { Paused = true },
+            "roam" => SampleRoam,
+            "coach" => SampleCoach,
+            _ => SampleFreight
+        } : telemetry;
+
+        var displayedCity = demoActive ? (demoScenario switch { "roam" => "Madrid", "coach" => "Chambéry", _ => "Drammen" }) : nearby;
+        var country = demoActive ? (demoScenario switch { "roam" => "ES", "coach" => "FR", _ => "NO" }) : currentCountry;
         var presenceSettings = PresencePrivacy.Apply(preferences, trip?.OnJob, privateDestination);
-        var sharing = preferences.Sharing && !privateForSession && !(privateUntil > DateTimeOffset.UtcNow);
-        var country = demoScenario == "roam" ? "ES" : isExample ? "FR" : currentCountry;
-        homeArtworkNote = !presenceSettings.SharesCountry ? L("Portada genérica · Ubicación oculta", "Generic artwork · Location hidden")
-            : country is null ? L("Portada genérica · País sin detectar", "Generic artwork · Country unavailable") : null;
-        var discordCity = preferences.Features.DiscordMode == "stream" ? null : displayedCity;
+        var pauseActive = pauseUntil > utcNow;
+        var sharing = preferences.Sharing && !privateForSession && !(privateUntil > utcNow) && !pauseActive;
         var discordEnglish = presenceSettings.DiscordLanguage == "en";
         var coachArtwork = trip?.Coach == true || (!simulated && trip is null && gameScreen.HasValue && lastVehicleWasCoach);
+
         var presence = !simulated && gameScreen is { } screen
             ? new PresenceText(PresenceFormatter.ScreenTitle(screen, coachArtwork, discordEnglish), DiscordIdentity.ActivityName)
-            : trip is null ? null : PresenceFormatter.Format(trip, discordCity, presenceSettings, country);
+            : trip is null ? null : PresenceFormatter.Format(trip, preferences.Features.DiscordMode == "stream" ? null : displayedCity, presenceSettings, country);
+
         UpdateActivity(telemetry);
         if (presence is not null)
+        {
+            var canImage = preferences.ActivityImage && preferences.Features.DiscordMode != "private";
+            var canTimer = preferences.ActivityTimer && preferences.Features.DiscordMode != "private";
             presence = presence with
             {
-                Started = preferences.ActivityTimer && preferences.Features.DiscordMode != "private"
-                    ? isExample ? DateTime.UtcNow.AddMinutes(-3) : preferences.Features.SessionTimer ? sessionStarted : activityStarted : null,
-                Image = preferences.ActivityImage && preferences.Features.DiscordMode != "private"
-                    ? SelectActivityArtwork(DiscordIdentity.ImageFor(presenceSettings.SharesCountry ? country : null, releaseArtwork, discordEnglish, coachArtwork), coachArtwork) : null
+                Details = demoActive ? "Demo · " + presence.Details : presence.Details,
+                Started = canTimer ? (demoActive ? DateTime.UtcNow.AddMinutes(-4) : preferences.Features.SessionTimer ? sessionStarted : activityStarted) : null,
+                Image = canImage ? SelectActivityArtwork(DiscordIdentity.ImageFor(presenceSettings.SharesCountry ? country : null, true, discordEnglish, coachArtwork), coachArtwork) : null
             };
-        if (renderUi && currentPage is "journal" or "replay" && libraryPages.Count == 1)
-            libraryPages.Peek().Activated?.Invoke();
-        RenderDriveOverview(trip, ready, sharing && !simulated);
-        pendingTripView = new(trip, displayedCity, presence, now, running, ready,
-            !simulated && gameScreen is { } displayedScreen ? PresenceFormatter.ScreenTitle(displayedScreen, coachArtwork, English) : null);
-        RefreshTripView();
-        RenderTools(trip, telemetry, ready, sharing && !simulated);
-        timer.Interval = !renderUi && preferences.Features.LowPower && trip?.OnJob != true
-            && recording is null && !preferences.Features.AutoRecord ? 4000 : 2000;
-        uiPulse.Interval = renderUi ? 500 : 4000;
-        TrimPreviewCache(renderUi ? 8_000_000 : 1_500_000);
-        var boundary = !isExample && journal.BoundaryCountry is { } crossed ? $"border:{crossed}" : null;
-        tripMap.UpdateMap(trip, cities, English, shellPalette.Light, isExample, tripMap.Visible, boundary);
-        guidance.Text = settingsError ?? (journal.Error is not null ? L("No se pudo acceder al historial local.", "The local trip history is unavailable.") : null) ?? (replayOpen ? L("Reproducción local. No se publica en Discord.", "Local replay. Discord publishing is paused.")
-            : demo ? L("Demostración local. El viaje de ejemplo no se publica.", "Local demo. The sample trip stays local.")
-            : !preferences.Sharing ? L("La publicación está pausada. Puedes reanudarla desde este panel o la bandeja.", "Publishing is paused. Resume here or from the tray.")
-            : telemetry is not null ? (ready ? L("Actividad preparada para Discord.", "Activity ready for Discord.") : L("Abre Discord de escritorio para compartir tu viaje.", "Open Discord desktop to share your trip."))
-            : preferences.ReaderDisabled ? L("Lector desactivado. Puedes restaurarlo en Ajustes.", "Reader disabled. Restore it in Settings.")
-            : setupError ?? (restartNeeded ? L("Reinicia ETS2 para activar la lectura del viaje.", "Restart ETS2 to enable trip data.")
-                : frozen ? L("El juego dejó de enviar datos. Se retiró la actividad anterior.", "The game stopped sending data. The previous activity was cleared.")
-                : running ? (English ? L("Entra a una partida.", "Enter a game session or check the reader in Settings.") : readError ?? "Entra a una partida.") : L("Abre ETS2 para empezar.", "Launch ETS2 to begin.")));
-        if (!sharing && preferences.Sharing)
-            guidance.Text = L("La actividad está oculta temporalmente.", "Activity is temporarily hidden.");
-        else if (demoScenario is not null)
-            guidance.Text = L("Prueba local. No se publica en Discord.", "Local test. Nothing is published to Discord.");
-        else if (routeChangedUntil > now && trip?.OnJob == true)
-            guidance.Text = L("La distancia o la llegada cambiaron. ETS2 pudo recalcular la ruta.",
-                "Distance or arrival time changed. ETS2 may have recalculated the route.");
-        else if (quotaWarning is not null && recording is not null) guidance.Text = quotaWarning;
-        var outgoing = PresencePublication.Select(presence, simulated, sharing, discordReady);
+        }
+
+        // Update OBS overlay (never sends demo/replay data to OBS)
+        var obsVisibility = PresencePrivacy.Apply(preferences, liveSnapshot?.OnJob, privateDestination);
+        var obsRemaining = liveSnapshot?.RemainingKm is { } obsKm ? AppOptions.Distance(obsKm, preferences.Features.Miles) : "";
+        var obsIdle = liveSnapshot?.Paused == true ? L("En pausa", "Paused") : L("Sin ruta activa", "No active route");
+        var (obsRoute, obsDist) = PresencePrivacy.Overlay(obsVisibility, liveSnapshot, sharing && !simulated, obsIdle, obsRemaining);
+        overlay?.Update(obsRoute, obsDist, preferences.Features);
+
+        timer.Interval = !Visible && preferences.Features.LowPower && trip?.OnJob != true && recording is null && !preferences.Features.AutoRecord ? 4000 : 1500;
+
+        // Publish to Discord (demo publishes when user explicitly triggered 1m Demo!)
+        var outgoing = demoActive ? (discordReady ? presence : null) : PresencePublication.Select(presence, replayOpen, sharing, discordReady);
         var transientReadFailure = running && telemetry is null && !frozen && now - lastGoodTelemetryAt <= 4500
             && !simulated && sharing && discordReady && !preferences.ReaderDisabled && lastSent is not null && !publishImmediately;
-        if (outgoing is null && transientReadFailure)
+
+        if (!(outgoing is null && transientReadFailure))
         {
-            presenceTimer.Stop();
-            pendingPresence = null;
-            RenderPreview(lastSent, presence);
+            if (outgoing is null || publishImmediately)
+            {
+                presenceTimer.Stop();
+                pendingPresence = null;
+                Publish(outgoing);
+            }
+            else if (outgoing != pendingPresence)
+            {
+                pendingPresence = outgoing;
+                presenceTimer.Start();
+            }
+            publishImmediately = false;
+        }
+
+        UpdateLatestSnapshot(trip, presence, running, ready, sharing, demoActive, displayedCity, country, gameScreen, coachArtwork);
+        BroadcastState();
+
+        var tip = $"ETS2 Presence · {CurrentGamePhaseLabel()}";
+        if (tip != lastTrayTip)
+        {
+            lastTrayTip = tip;
+            tray.Text = tip.Length > 63 ? tip[..63] : tip;
+        }
+    }
+
+    private void DiscoverGame()
+    {
+        nextGameCheck = Environment.TickCount64 + 15_000;
+        try
+        {
+            var detected = SteamLocator.IsValidGamePath(preferences.GamePath) ? preferences.GamePath : SteamLocator.FindGame();
+            if (detected != gamePath || (!gamePrepared && setupError is null)) PrepareGame(detected);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            SetSetupError(L("No se pudo leer la biblioteca de Steam. Usa Localizar ETS2.", "Could not read the Steam library. Use Locate ETS2."), true);
+        }
+    }
+
+    private void PrepareGame(string? path)
+    {
+        gamePath = path;
+        setupError = null;
+        if (preferences.ReaderDisabled)
+        {
+            gamePrepared = true;
+            canLocateGame = path is null;
             return;
         }
-        if (outgoing is null || publishImmediately)
+        canLocateGame = false;
+        if (path is null)
         {
-            presenceTimer.Stop();
-            pendingPresence = null;
-            Publish(outgoing);
-        }
-        else if (outgoing != pendingPresence)
-        {
-            pendingPresence = outgoing;
-            presenceTimer.Start();
-        }
-        publishImmediately = false;
-        RenderPreview(outgoing is null ? null : lastSent, presence);
-    }
-
-    private long lastGoodTelemetryAt;
-    private long lastKnownCountryAt;
-
-    private bool IsFresh(TelemetrySnapshot snapshot, long now)
-    {
-        if (snapshot.RenderTime != lastFrame)
-        {
-            lastFrame = snapshot.RenderTime;
-            lastFrameAt = now;
-        }
-        return now - lastFrameAt <= 12_000;
-    }
-
-    private string? TrackCity(string? nearby)
-    {
-        if (nearby != cityCandidate)
-        {
-            cityCandidate = nearby;
-            citySamples = 1;
-        }
-        else if (citySamples < 3) citySamples++;
-        if (citySamples == 3) city = cityCandidate;
-        return city;
-    }
-
-    private void TrackCountry(string? country, long now)
-    {
-        if (country == currentCountry && country is not null) lastKnownCountryAt = now;
-        if (country is null && currentCountry is not null && now - lastKnownCountryAt < 10_000)
-        {
-            countryCandidate = null;
-            countrySamples = 0;
+            SetSetupError(L("ETS2 no aparece en Steam. Selecciona su carpeta.", "ETS2 was not found in Steam. Select its folder."), true);
             return;
         }
-        if (country != countryCandidate)
+        try
         {
-            countryCandidate = country;
-            countrySamples = 1;
+            restartNeeded = PluginInstaller.Prepare(path) && IsGameRunning();
+            gamePrepared = true;
         }
-        else if (countrySamples < 3) countrySamples++;
-        if (countrySamples == 3 && currentCountry != countryCandidate)
+        catch (UnauthorizedAccessException)
         {
-            currentCountry = countryCandidate;
-            lastKnownCountryAt = now;
+            SetSetupError(L("Windows protegió la carpeta de ETS2. Abre esta app como administrador para prepararla.", "Windows protected the ETS2 folder. Run this app as administrator to prepare it."), false);
+        }
+        catch (Exception ex) when (ex is IOException or InvalidOperationException or InvalidDataException)
+        {
+            SetSetupError(ex.Message, !SteamLocator.IsValidGamePath(path));
         }
     }
 
-    private void ResetLocation(bool running)
+    private void SetSetupError(string message, bool allowBrowse)
     {
-        city = null;
-        cityCandidate = null;
-        citySamples = countrySamples = 0;
-        currentCountry = countryCandidate = null;
-        lastKnownCountryAt = 0;
-        if (!running) lastFrame = null;
+        gamePrepared = false;
+        setupError = message;
+        canLocateGame = allowBrowse;
+    }
+
+    private void LoadCatalog()
+    {
+        var path = string.IsNullOrWhiteSpace(preferences.CityCatalog)
+            ? null : Path.Combine(TripJournal.DataFolder, "catalogs", preferences.CityCatalog);
+        if (path is not null && File.Exists(path))
+        {
+            try
+            {
+                using var stream = File.OpenRead(path);
+                cities = new CityLookup(stream);
+                activeCatalog = Path.GetFileName(path);
+                return;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or System.Text.Json.JsonException)
+            {
+                settingsError = L("No se pudo leer el catálogo personalizado. Se usa el incluido.", "Could not read the custom catalog. Using built-in catalog.");
+            }
+        }
+        using var builtIn = AppResources.Open("cities_default.json");
+        cities = new CityLookup(builtIn);
+        activeCatalog = null;
+    }
+
+    private void SavePreferences(AppSettings updated)
+    {
+        try
+        {
+            updated.Save();
+            if (!string.Equals(preferences.DriverProfile, updated.DriverProfile, StringComparison.OrdinalIgnoreCase))
+            {
+                journal.ObserveDrive(null, DateTimeOffset.UtcNow, Environment.TickCount64, false, false);
+                journal.Flush();
+                journal = new TripJournal(LocalData.JournalPath(updated.DriverProfile));
+                completedTrip = null;
+            }
+            var channelChanged = preferences.PreviewUpdates != updated.PreviewUpdates;
+            publishImmediately = true;
+            preferences = updated;
+            if (channelChanged)
+            {
+                availableUpdate = null;
+                _ = RefreshUpdateAsync();
+            }
+            settingsError = null;
+            RegisterPrivacyShortcut();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            if (!updated.Sharing && preferences.Sharing)
+            {
+                preferences = preferences with { Sharing = false };
+                publishImmediately = true;
+                settingsError = L("Publicación pausada. Windows impidió guardar la pausa.", "Publishing paused. Windows could not save the pause.");
+            }
+            else settingsError = L("Windows no permitió guardar tus preferencias.", "Windows did not allow saving your settings.");
+        }
+        RefreshPresence();
     }
 
     private void Publish(PresenceText? presence)
@@ -655,48 +797,179 @@ internal sealed partial class MainForm : Form
         });
     }
 
+    private string SelectActivityArtwork(string requested, bool coach)
+    {
+        if (demoUntil > DateTimeOffset.UtcNow || replayOpen) return requested;
+        var now = Environment.TickCount64;
+        if (activityArtworkChecks.TryGetValue(requested, out var known) && now < known.Until)
+        {
+            if (known.Status != ArtworkAvailability.Missing) return requested;
+            return ArtworkProbe.Select(requested, DiscordIdentity.ImageFor(null, coach: coach), known.Status);
+        }
+        if (artworkChecksPending.Add(requested)) _ = CheckActivityArtworkAsync(requested);
+        return requested;
+    }
+
+    private async Task CheckActivityArtworkAsync(string uri)
+    {
+        try
+        {
+            var status = await ArtworkProbe.CheckAsync(previewClient, uri, lifetime.Token);
+            if (IsDisposed || lifetime.IsCancellationRequested) return;
+            var previous = activityArtworkChecks.TryGetValue(uri, out var cached) ? cached.Status : ArtworkAvailability.Unknown;
+            if (activityArtworkChecks.Count >= 128) activityArtworkChecks.Clear();
+            activityArtworkChecks[uri] = (status, Environment.TickCount64 + ArtworkProbe.RetryAfter(status));
+            if (status == ArtworkAvailability.Missing || previous == ArtworkAvailability.Missing && status != previous)
+            {
+                publishImmediately = true;
+                if (IsHandleCreated) BeginInvoke(RefreshPresence);
+            }
+        }
+        catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
+        finally { artworkChecksPending.Remove(uri); }
+    }
+
+    private long lastDiscordPublication;
+    private string? GetDiagnosticsSummary(bool running) => null;
+
+    private void UpdateLiveNotices(TelemetrySnapshot? telemetry, bool discordConnected)
+    {
+        if (telemetry is { OnJob: true } && telemetry.RemainingKm is { } remaining && telemetry.ArrivalTime is not null)
+        {
+            var key = $"{telemetry.SourceCity}|{telemetry.DestinationCity}|{telemetry.Signals?.Deadline}";
+            if (key == lastRouteKey && lastRemaining.HasValue && lastEta.HasValue)
+            {
+                if (remaining - lastRemaining.Value >= 8 || Math.Abs(telemetry.RouteSeconds - lastEta.Value) >= 300)
+                {
+                    etaDeltaMinutes = (telemetry.RouteSeconds - lastEta.Value) / 60d;
+                    routeChangedUntil = Environment.TickCount64 + 25_000;
+                    routeRecalculated = true;
+                    stableRouteSamples = 0;
+                }
+                else
+                {
+                    routeRecalculated = false;
+                    if (stableRouteSamples < 3) stableRouteSamples++;
+                }
+            }
+            else
+            {
+                lastRouteKey = key;
+                etaDeltaMinutes = null;
+                routeChangedUntil = 0;
+                routeRecalculated = false;
+                stableRouteSamples = 0;
+            }
+            lastRemaining = remaining;
+            lastEta = telemetry.RouteSeconds;
+        }
+        else
+        {
+            lastRemaining = null;
+            lastEta = null;
+            lastRouteKey = null;
+            etaDeltaMinutes = null;
+            routeChangedUntil = 0;
+            routeRecalculated = false;
+            stableRouteSamples = 0;
+        }
+
+        if (preferences.Features.ReconnectNotice && !connectedBefore && discordConnected) connectedBefore = true;
+        else if (preferences.Features.ReconnectNotice && connectedBefore && discordConnected && discordWasReady && lastDiscordError is null && lastDiscordPublication == 0)
+            ShowStatusToast(L("Discord reconectado", "Discord reconnected"));
+
+        if (telemetry?.Signals is { RestMinutes: > 0 and <= 45 } && !restAlerted && AlertsAllowed(telemetry))
+        {
+            restAlerted = true;
+            tray.ShowBalloonTip(4000, "ETS2 Discord Presence", L("Descanso obligatorio próximo en ETS2.", "Rest stop coming due in ETS2."), ToolTipIcon.Info);
+        }
+        else if (telemetry?.Signals is { RestMinutes: > 60 } or null)
+        {
+            restAlerted = false;
+        }
+
+        var liveFuel = telemetry?.Truck?.FuelPercent;
+        var liveTruck = telemetry?.Truck is { } cur ? $"{cur.Brand}|{cur.Model}" : null;
+        if (liveTruck is not null && liveTruck != fuelTruck) { fuelTruck = liveTruck; fuelAlerted = false; }
+        var threshold = preferences.FuelThreshold;
+        if (threshold != previousFuelThreshold || liveFuel is null) lowFuel = false;
+        previousFuelThreshold = threshold;
+        lowFuel = threshold > 0 && liveFuel is { } lvl && lvl < threshold + 3 && (lowFuel || lvl <= threshold);
+        if (telemetry is { Paused: false } && lowFuel && !fuelAlerted && AlertsAllowed(telemetry))
+        {
+            fuelAlerted = true;
+            tray.ShowBalloonTip(4500, L("Combustible bajo", "Low fuel"), L("Busca una estación en ETS2.", "Look for a fuel station in ETS2."), ToolTipIcon.Warning);
+        }
+        if (threshold <= 0 || liveFuel >= threshold + 3) fuelAlerted = false;
+    }
+
+    private bool AlertsAllowed(TelemetrySnapshot? trip) => preferences.Features.AlertMode switch
+    {
+        "always" => false,
+        "job" => trip?.OnJob != true,
+        _ => true
+    };
+
+    private void StartOverlay()
+    {
+        if (!preferences.Features.ObsBrowser || overlay is not null) return;
+        overlay = new BrowserOverlay(Guid.NewGuid().ToString("N")[..12]);
+    }
+
+    private void ShowStatusToast(string text)
+    {
+        lock (toastQueue)
+        {
+            toastQueue.Add(text);
+            if (toastQueue.Count > 10) toastQueue.RemoveAt(0);
+        }
+        BroadcastState();
+    }
+
+    private bool IsFresh(TelemetrySnapshot snapshot, long now)
+    {
+        if (snapshot.RenderTime != lastFrame) { lastFrame = snapshot.RenderTime; lastFrameAt = now; }
+        return now - lastFrameAt <= 12_000;
+    }
+
+    private string? TrackCity(string? nearby)
+    {
+        if (nearby != cityCandidate) { cityCandidate = nearby; citySamples = 1; }
+        else if (citySamples < 3) citySamples++;
+        if (citySamples == 3) city = cityCandidate;
+        return city;
+    }
+
+    private void TrackCountry(string? country, long now)
+    {
+        if (country == currentCountry && country is not null) lastKnownCountryAt = now;
+        if (country is null && currentCountry is not null && now - lastKnownCountryAt < 10_000)
+        {
+            countryCandidate = null;
+            countrySamples = 0;
+            return;
+        }
+        if (country != countryCandidate) { countryCandidate = country; countrySamples = 1; }
+        else if (countrySamples < 3) countrySamples++;
+        if (countrySamples == 3 && currentCountry != countryCandidate) { currentCountry = countryCandidate; lastKnownCountryAt = now; }
+    }
+
+    private void ResetLocation(bool running)
+    {
+        city = cityCandidate = null;
+        citySamples = countrySamples = 0;
+        currentCountry = countryCandidate = null;
+        lastKnownCountryAt = 0;
+        if (!running) lastFrame = null;
+    }
+
     private void UpdateActivity(TelemetrySnapshot? trip)
     {
-        var key = trip is null ? null : trip.OnJob
-            ? $"job|{trip.Signals?.Deadline}|{trip.Signals?.JobKey}|{trip.DestinationCity}" : "free";
+        var key = trip is null ? null : trip.OnJob ? $"job|{trip.Signals?.Deadline}|{trip.Signals?.JobKey}|{trip.DestinationCity}" : "free";
         if (trip is null && gameRunning) return;
         if (key == activityKey) return;
         activityKey = key;
         activityStarted = key is null ? null : DateTime.UtcNow;
-    }
-
-    private void ToggleRecording(IWin32Window owner)
-    {
-        if (recording is not null)
-        {
-            manualStopJob = recordedJob ?? JobId(liveSnapshot);
-            var result = FinishRecording();
-            if (result == RecordingFinish.Saved && (owner == this || owner is Control { } control && control.FindForm() == this))
-            {
-                ShowStatusToast(L("Grabación guardada", "Recording saved"));
-                return;
-            }
-            MessageBox.Show(owner, result switch
-            {
-                RecordingFinish.Saved => L("Grabación guardada.", "Recording saved."),
-                RecordingFinish.Empty => L("No se grabaron muestras del juego.", "No game samples were recorded."),
-                RecordingFinish.Failed => L("No se pudo guardar la grabación.", "The recording could not be saved."),
-                _ => L("El archivo quedó disponible para intentar recuperarlo en Repeticiones.",
-                    "The file is available for a recovery attempt in Replays.")
-            }, Text);
-            return;
-        }
-        if (demo || replayOpen || demoScenario is not null)
-        {
-            MessageBox.Show(owner, L("Sal de la demostración o reproducción antes de grabar.", "Exit demo or replay before recording."), Text);
-            return;
-        }
-        if (StartRecording(automatic: false, Environment.TickCount64, JobId(liveSnapshot)))
-        {
-            RefreshPresence();
-            ShowStatusToast(L("Grabación iniciada", "Recording started"));
-        }
-        else MessageBox.Show(owner, settingsError ?? L("No se pudo grabar.", "Could not record."), Text);
     }
 
     private static bool IsGameRunning()
@@ -706,64 +979,135 @@ internal sealed partial class MainForm : Form
         return processes.Length > 0;
     }
 
-    private void CopyDiagnostics()
+    private async Task RefreshUpdateAsync()
     {
-        var gameVersion = SteamLocator.IsValidGamePath(gamePath)
-            ? FileVersionInfo.GetVersionInfo(Path.Combine(gamePath!, "bin", "win_x64", "eurotrucks2.exe")).FileVersion : null;
         try
         {
-            Clipboard.SetText(string.Join(Environment.NewLine,
-                $"ETS2 Discord Presence {DesktopServices.Version.ToString(3)}",
-                $"Versión de ETS2: {gameVersion ?? "No detectada"}",
-                $"Revisión del lector: {lastRevision?.ToString() ?? "No detectada"}",
-                gameStatus.Text, discordStatus.Text, setupError ?? ""));
-            MessageBox.Show(this, L("Diagnóstico copiado al portapapeles.", "Diagnostics copied to the clipboard."), Text);
+            var preview = preferences.PreviewUpdates;
+            var release = await DesktopServices.CheckForUpdateAsync(preview, lifetime.Token);
+            if (!IsDisposed && preview == preferences.PreviewUpdates)
+            {
+                availableUpdate = release;
+                updateCheckedAt = DateTimeOffset.Now;
+                updateCheckFailed = false;
+                if (IsHandleCreated) BeginInvoke(BroadcastState);
+            }
         }
-        catch (System.Runtime.InteropServices.ExternalException)
+        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or System.Text.Json.JsonException)
         {
-            MessageBox.Show(this, L("El portapapeles está ocupado. Intenta otra vez.", "The clipboard is busy. Try again."), Text);
+            if (!IsDisposed) updateCheckFailed = true;
         }
     }
 
     private void OpenExternal(string uri)
     {
         try { DesktopServices.Open(uri); }
-        catch (Win32Exception) { MessageBox.Show(this, L("Windows no pudo abrir el enlace.", "Windows could not open the link."), Text); }
+        catch (Win32Exception) { ShowStatusToast(L("Windows no pudo abrir el enlace.", "Windows could not open the link.")); }
     }
 
-    internal void RestoreWindow()
+    private void RegisterPrivacyShortcut()
     {
-        ShowInTaskbar = true;
-        Show();
-        WindowState = restoredWindowState;
-        Activate();
-        BeginInvoke(() => { if (!IsDisposed) RefreshPresence(); });
+        if (!IsHandleCreated) return;
+        if (hotkeyRegistered) UnregisterHotKey(Handle, PrivacyHotkeyId);
+        if (pauseHotkeyRegistered) UnregisterHotKey(Handle, PrivacyHotkeyId + 1);
+        if (markerHotkeyRegistered) UnregisterHotKey(Handle, PrivacyHotkeyId + 2);
+        pauseHotkeyRegistered = preferences.Features.PauseShortcut && RegisterHotKey(Handle, PrivacyHotkeyId + 1, 0x4003, 0x7A);
+        markerHotkeyRegistered = recording is not null && RegisterHotKey(Handle, PrivacyHotkeyId + 2, 0x4003, 0x7B);
+        var key = preferences.PrivacyShortcut;
+        hotkeyRegistered = key is >= 1 and <= 3 && RegisterHotKey(Handle, PrivacyHotkeyId, 0x4003, (uint)(0x76 + key));
     }
 
-    private void ShowLicenses()
+    protected override void OnHandleCreated(EventArgs e)
     {
-        RestoreWindow();
-        using var window = new Form
+        base.OnHandleCreated(e);
+        RegisterPrivacyShortcut();
+        ApplyDarkTitlebar();
+    }
+
+    protected override void OnHandleDestroyed(EventArgs e)
+    {
+        if (hotkeyRegistered) UnregisterHotKey(Handle, PrivacyHotkeyId);
+        if (pauseHotkeyRegistered) UnregisterHotKey(Handle, PrivacyHotkeyId + 1);
+        if (markerHotkeyRegistered) UnregisterHotKey(Handle, PrivacyHotkeyId + 2);
+        hotkeyRegistered = pauseHotkeyRegistered = markerHotkeyRegistered = false;
+        base.OnHandleDestroyed(e);
+    }
+
+    protected override void WndProc(ref Message m)
+    {
+        if (m.Msg == 0x0312)
         {
-            Text = "Licencias",
-            Size = new Size(680, 500),
-            StartPosition = FormStartPosition.CenterParent
+            var id = m.WParam.ToInt32();
+            if (id == PrivacyHotkeyId + 2) { AddRecordingMarker(); return; }
+            if (id == PrivacyHotkeyId + 1) { ToggleSharing(); return; }
+            if (id == PrivacyHotkeyId) { ToggleDestinationPrivacy(); return; }
+        }
+        base.WndProc(ref m);
+    }
+
+    private void ApplyDarkTitlebar()
+    {
+        if (!IsHandleCreated) return;
+        var dark = 1;
+        DwmSetWindowAttribute(Handle, 20, ref dark, sizeof(int));
+        var caption = 0x00120D0B; // COLORREF BGR for #0b0d12
+        DwmSetWindowAttribute(Handle, 35, ref caption, sizeof(int));
+    }
+
+    private sealed record WindowPlacement(string Monitor, Rectangle LogicalBounds, bool Maximized);
+
+    private static void RememberWindow(Form window, string key)
+    {
+        var path = Path.Combine(LocalData.Folder, $"placement-{key}.json");
+        window.Load += (_, _) =>
+        {
+            try
+            {
+                if (!File.Exists(path) || System.Text.Json.JsonSerializer.Deserialize<WindowPlacement>(File.ReadAllText(path)) is not { } saved) return;
+                var monitor = Screen.AllScreens.FirstOrDefault(s => s.DeviceName == saved.Monitor) ?? Screen.FromControl(window);
+                var work = monitor.WorkingArea;
+                window.Location = new Point(work.X + 16, work.Y + 16);
+                var scale = window.DeviceDpi / 96d;
+                int Physical(int value) => (int)Math.Round(Math.Clamp(value, -20000, 20000) * scale);
+                var w = Math.Clamp(Physical(saved.LogicalBounds.Width), Math.Min(window.MinimumSize.Width, work.Width), work.Width);
+                var h = Math.Clamp(Physical(saved.LogicalBounds.Height), Math.Min(window.MinimumSize.Height, work.Height), work.Height);
+                window.Bounds = new Rectangle(Math.Clamp(work.X + Physical(saved.LogicalBounds.X), work.Left, work.Right - w),
+                    Math.Clamp(work.Y + Physical(saved.LogicalBounds.Y), work.Top, work.Bottom - h), w, h);
+                if (saved.Maximized && window.WindowState != FormWindowState.Minimized) window.WindowState = FormWindowState.Maximized;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Text.Json.JsonException) { }
         };
-        using var telemetry = new StreamReader(AppResources.Open("RENCLOUD-LICENSE.txt"));
-        using var sdk = new StreamReader(AppResources.Open("SCS-SDK-LICENSE.txt"));
-        using var cityData = new StreamReader(AppResources.Open("CITY-DATA-LICENSE.txt"));
-        using var fluent = new StreamReader(AppResources.Open("FLUENT-LICENSE.txt"));
-        window.Controls.Add(new TextBox
+        window.FormClosed += (_, _) =>
         {
-            Dock = DockStyle.Fill,
-            Multiline = true,
-            ReadOnly = true,
-            ScrollBars = ScrollBars.Vertical,
-            Text = "RenCloud SCS SDK Plugin\r\n\r\n" + telemetry.ReadToEnd()
-                + "\r\n\r\nSCS SDK\r\n\r\n" + sdk.ReadToEnd()
-                + "\r\n\r\nETS2 City Coordinate Retriever\r\n\r\n" + cityData.ReadToEnd()
-                + "\r\n\r\nMicrosoft Fluent UI System Icons\r\n\r\n" + fluent.ReadToEnd()
-        });
-        window.ShowDialog(this);
+            try
+            {
+                var bounds = window.WindowState == FormWindowState.Normal ? window.Bounds : window.RestoreBounds;
+                var monitor = Screen.FromRectangle(bounds);
+                var work = monitor.WorkingArea;
+                var scale = 96d / window.DeviceDpi;
+                int Logical(int value) => (int)Math.Round(value * scale);
+                var saved = new WindowPlacement(monitor.DeviceName, new Rectangle(Logical(bounds.X - work.X),
+                    Logical(bounds.Y - work.Y), Logical(bounds.Width), Logical(bounds.Height)), window.WindowState == FormWindowState.Maximized);
+                LocalData.WriteFile(path, System.Text.Json.JsonSerializer.Serialize(saved));
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        };
     }
+
+    private void SaveBackup(string file, bool includeRecordings = false)
+    {
+        LocalData.Backup(file, includeRecordings: includeRecordings, active: recordingPath);
+        LocalData.WriteFile(BackupStatusFile, DateTimeOffset.UtcNow.ToString("O"));
+    }
+
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmSetWindowAttribute(nint hwnd, int attr, ref int attrValue, int attrSize);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool RegisterHotKey(nint window, int id, uint modifiers, uint key);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool UnregisterHotKey(nint window, int id);
 }

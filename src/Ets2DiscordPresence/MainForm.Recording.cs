@@ -116,7 +116,7 @@ internal sealed partial class MainForm
         if (recording is not null && recordingAuto && ending is null
             && (!gameRunning || !preferences.Features.AutoRecord || job is not null && job != recordedJob))
             FinishRecording();
-        if (recording is null && ending is null && preferences.Features.AutoRecord && !demo && demoScenario is null && !replayOpen
+        if (recording is null && ending is null && preferences.Features.AutoRecord && !(demoUntil > DateTimeOffset.UtcNow) && !replayOpen
             && job is not null && job != manualStopJob)
         {
             if (!StartRecording(automatic: true, now, job)) manualStopJob = job;
