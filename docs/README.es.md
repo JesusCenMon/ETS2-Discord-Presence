@@ -1,7 +1,7 @@
 <div align="center">
   <img src="../assets/logo.png" alt="Emblema de ETS2 Discord Presence" width="88" height="88" />
   <h1>ETS2 Discord Presence</h1>
-  <p><strong>Comparte tus viajes de Euro Truck Simulator 2 automáticamente en Discord.</strong><br/>Rutas de carga, viajes en autocar (Coaches), banderas de países, mapa de telemetría en vivo, diario de viajes, repeticiones, overlay para OBS y 13 temas oficiales de DLCs de ETS2 en un único ejecutable portátil para Windows.</p>
+  <p><strong>Comparte tus viajes de Euro Truck Simulator 2 automáticamente en Discord.</strong><br/>Rutas de carga, viajes en autocar (Coaches), banderas de países, mapa de telemetría en vivo, diario de viajes, overlay para OBS y 13 temas oficiales de ETS2 en un único ejecutable portátil para Windows.</p>
 
   <p>
     <a href="https://github.com/JesusCenMon/ETS2-Discord-Presence/releases/latest/download/ETS2DiscordPresence.exe">
@@ -39,9 +39,9 @@
 
 - **Conexión automática al 100 % con Discord** — Incluye su propio Application ID público (`1568840287428808846`) embebido en la app. Abre Discord de escritorio y ETS2 y tu actividad se mostrará sin registrar claves manuales.
 - **Cliente sobrio en WebView2** — Ventana oscura translúcida sobre `.NET 10` con soporte HiDPI nativo, bordes finos de `1 px` y cierre limpio a la bandeja del sistema suspendiendo WebView2 mientras conduces.
-- **13 temas visuales oficiales de DLCs de ETS2** — Incluye **Nordic Horizons** integrado offline dentro del `.exe`, más 12 carátulas oficiales descargadas bajo demanda y cacheadas localmente (*Islandia*, *Isla de Irlanda*, *Coaches*, *Grecia*, *Balcanes Occidentales*, *Iberia*, *Road to the Black Sea*, *Beyond the Baltic Sea*, *Italia*, *Vive la France!*, *Scandinavia* y *Special Transport*).
+- **13 temas visuales oficiales de ETS2** — Incluye **Nordic Horizons** integrado offline dentro del `.exe`, más 12 carátulas oficiales descargadas bajo demanda y cacheadas localmente (*Islandia*, *Isla de Irlanda*, *Coaches*, *Grecia*, *Balcanes Occidentales*, *Iberia*, *Road to the Black Sea*, *Beyond the Baltic Sea*, *Italia*, *Vive la France!*, *Scandinavia* y *Special Transport*) que transforman el fondo, el cristal translúcido y el acento de toda la ventana.
 - **Soporte para entregas y autocares (Coaches)** — Lee automáticamente la telemetría local mediante [RenCloud scs-sdk-plugin](https://github.com/RenCloud/scs-sdk-plugin/releases/tag/V.1.12.1) y `coach-telemetry.dll`: carga, origen → destino, distancia restante, hora estimada de llegada, velocidad, combustible, modelo del vehículo y portadas con bandera por país.
-- **Mapa europeo interactivo y reproductor de repeticiones** — Mapa en `<canvas>` con zoom/arrastre, bitácora con filtros y exportación CSV, analíticas de los últimos 14 días y reproductor de sesiones grabadas `.jsonl.gz`.
+- **Mapa europeo interactivo y diario de viajes** — Mapa en `<canvas>` con zoom/arrastre, bitácora con filtros y exportación CSV y analíticas de los últimos 14 días.
 - **Editor de estado en 4 fases** — Personaliza el texto superior e inferior por fase (*Conducción libre*, *Entrega de carga*, *Autobús / Coach* y *En pausa*), con modos *Normal / Streamer / Discreto* y cambio instantáneo entre **EN / ES**.
 
 ---
@@ -96,7 +96,8 @@
   ```
 - Consulta [`SECURITY.md`](../SECURITY.md) para ver nuestra política de seguridad y firma de código con **SignPath.io / SignPath Foundation**.
 
-## Última versión · v1.0.0
+## Última versión · v1.0.1
 
-- Migración completa a WebView2 con diseño oscuro translúcido sobrio, emblema vectorial renovado y 13 temas oficiales de DLCs de ETS2.
+- Navegación más limpia e intuitiva: **Temas** renombrado (sin "DLC"), eliminada la pestaña de **Repeticiones** y pantallas más despejadas en Inicio, Editor de estado y Ajustes.
+- Temas mucho más notorios: fondo oficial más luminoso y nítido, cristal esmerilado tintado por expansión y paletas de acento diferenciadas al instante.
 - Consulta [`CHANGELOG.es.md`](CHANGELOG.es.md) para el detalle completo.

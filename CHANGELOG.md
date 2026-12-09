@@ -2,6 +2,11 @@
 
 [Español](docs/CHANGELOG.es.md) · [Back to the project](README.md)
 
+## v1.0.1 · 2026-12-09
+
+- **Cleaner Navigation & Less Clutter:** Renamed **DLC Themes** to **Themes**, removed the **Replays** tab and inline recorder controls from the UI, streamlined Home actions & overview stats, and collapsed custom template inputs cleanly in Status Editor until enabled.
+- **Visibly Expressive Themes:** Increased backdrop clarity (`brightness(0.76)`), added per-theme frosted glass atmospheric tinting (`--tint-rgb`) across the scrim, sidebar, topbar, and panels, and strengthened accent contrast so switching between Nordic Horizons, Iceland, Coaches, Iberia, Greece, and other covers transforms the whole client immediately.
+
 ## v1.0.0 · 2026-12-09
 
 - **WebView2 Client Migration:** Replaced the legacy WinForms interface with an embedded Microsoft Edge WebView2 shell (`PerMonitorV2` HiDPI, DWM dark titlebar `#0b0d12`, loopback HTTP+SSE `UiServer` with session token, and `TrySuspendAsync()` when minimized to tray).

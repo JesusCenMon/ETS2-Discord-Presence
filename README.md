@@ -1,7 +1,7 @@
 <div align="center">
   <img src="assets/logo.png" alt="ETS2 Discord Presence Emblem" width="88" height="88" />
   <h1>ETS2 Discord Presence</h1>
-  <p><strong>Share your Euro Truck Simulator 2 journeys automatically on Discord.</strong><br/>Live freight routes, Coaches passenger trips, country flag covers, European telemetry map, trip logbook, replay inspector, OBS overlay, and 13 official ETS2 DLC themes — in a single portable Windows executable.</p>
+  <p><strong>Share your Euro Truck Simulator 2 journeys automatically on Discord.</strong><br/>Live freight routes, Coaches passenger trips, country flag covers, European telemetry map, trip logbook, OBS overlay, and 13 official ETS2 cover themes — in a single portable Windows executable.</p>
 
   <p>
     <a href="https://github.com/JesusCenMon/ETS2-Discord-Presence/releases/latest/download/ETS2DiscordPresence.exe">
@@ -44,9 +44,9 @@
 
 - **100% Automatic Discord Connection** — Ships with its public Discord Application ID (`1568840287428808846`) built in. Open Discord Desktop and **ETS2**, and Rich Presence goes live automatically over local IPC with zero manual setup.
 - **Sober Desktop Interface in WebView2** — Native HiDPI dark translucent frosted-glass shell rendered inside `.NET 10` + WebView2, cleanly minimizing to the Windows tray and suspending WebView2 while driving so resource usage stays low.
-- **13 Official ETS2 DLC & Map Cover Themes** — **Nordic Horizons** is embedded offline inside the `.exe` as default, alongside locally cached official key artwork for *Iceland*, *Isle of Ireland*, *Coaches*, *Greece*, *West Balkans*, *Iberia*, *Road to the Black Sea*, *Beyond the Baltic Sea*, *Italia*, *Vive la France!*, *Scandinavia*, and *Special Transport*.
+- **13 Official ETS2 Cover Themes** — **Nordic Horizons** is embedded offline inside the `.exe` as default, alongside locally cached official key artwork for *Iceland*, *Isle of Ireland*, *Coaches*, *Greece*, *West Balkans*, *Iberia*, *Road to the Black Sea*, *Beyond the Baltic Sea*, *Italia*, *Vive la France!*, *Scandinavia*, and *Special Transport* — each shifting the backdrop, frosted glass atmosphere, and accent color across the app.
 - **Freight Deliveries & Coaches Support** — Automatically reads live telemetry via [RenCloud scs-sdk-plugin](https://github.com/RenCloud/scs-sdk-plugin/releases/tag/V.1.12.1) and bundled `coach-telemetry.dll`: cargo, origin → destination, remaining distance, ETA, speed, fuel, truck/coach model, and localized country/flag covers.
-- **Interactive European Map & Replay Player** — Pan/zoom `<canvas>` map showing live truck position and planned destination, plus local `.jsonl.gz` session recordings with synchronized timeline scrubber, markers, speed graph, and 14-day analytics.
+- **Interactive European Map & Trip Analytics** — Pan/zoom `<canvas>` map showing live truck position and planned destination, searchable trip logbook with CSV export, and 14-day distance & route analytics.
 - **Custom 4-Phase Status Editor** — Fine-tune Discord top and bottom lines independently for *Free Roam*, *Freight Delivery*, *Coach Route*, and *Paused*, with clickable variables, *Normal / Streamer / Discreet* privacy modes, and instant **EN / ES** language switching.
 
 ---
@@ -56,8 +56,8 @@
 <table>
   <tr>
     <td width="50%">
-      <strong>13 Official ETS2 DLC Themes Gallery</strong><br/>
-      <img src="assets/screenshots/themes.png" alt="ETS2 Official DLC Themes Gallery" />
+      <strong>13 Official ETS2 Themes Gallery</strong><br/>
+      <img src="assets/screenshots/themes.png" alt="ETS2 Official Themes Gallery" />
     </td>
     <td width="50%">
       <strong>Trip Journal &amp; Analytics</strong><br/>
@@ -93,7 +93,7 @@
 | **Telemetry & Game Screens** | Freight cargo, passenger Coach routes, nearby cities & country border estimation, optional Windows local OCR detection for World Map and Photo Mode |
 | **Live Trip & Map** | Interactive HiDPI `<canvas>` Europe map with zoom/pan, live truck dot, destination line, speed, fuel, rest stop timer, and revenue |
 | **Trip Journal & Analytics** | Searchable multi-driver logbook, notes/tags/favorites, 30-day Trash recovery, CSV export, and 14-day distance bar chart & top routes |
-| **Replays & OBS Overlay** | Automatic `.jsonl.gz` telemetry recordings, playback scrubber (`1×`–`8×`) with speed timeline & path plot, plus loopback `127.0.0.1` OBS Browser Source |
+| **OBS Overlay** | Loopback `127.0.0.1` OBS Studio Browser Source with customizable route, distance, font, scale, alignment, opacity, and corner radius |
 | **Storage & Backups** | Instant toggle between `%LOCALAPPDATA%` / `%APPDATA%` and adjacent Portable Mode (`ETS2PresenceData`), verified `.ets2backup` archives with rollback snapshots |
 
 ---
@@ -133,18 +133,17 @@ Requires Windows and the **.NET 10 SDK**:
 git clone https://github.com/JesusCenMon/ETS2-Discord-Presence.git
 cd ETS2-Discord-Presence
 dotnet test tests/Ets2DiscordPresence.Tests/Ets2DiscordPresence.Tests.csproj -c Release
-./scripts/build-release.ps1 -Tag v1.0.0
+./scripts/build-release.ps1 -Tag v1.0.1
 ```
 
 Outputs a self-contained single-file executable under `dist/standalone/ETS2DiscordPresence.exe`, verifies embedded resources via `--self-test --diagnostics-json`, and writes the SHA-256 digest.
 
 ---
 
-## Latest release · v1.0.0
+## Latest release · v1.0.1
 
-- Complete WebView2 desktop client overhaul with frosted dark glass aesthetic, native HiDPI, DWM dark titlebar, and tray suspension.
-- Official ETS2 artwork gallery featuring offline **Nordic Horizons** plus 12 locally cached official DLC themes (*Iceland*, *Isle of Ireland*, *Coaches*, *Greece*, *West Balkans*, *Iberia*, *Road to the Black Sea*, *Beyond the Baltic Sea*, *Italia*, *Vive la France!*, *Scandinavia*, *Special Transport*).
-- English-first interface with instant `EN / ES` toggle, built-in FAQ/Help/About views, interactive European canvas map, replay player, and 4-phase custom Status Editor.
+- Simplified navigation: renamed **DLC Themes** to **Themes**, removed the **Replays** tab and recorder controls, and decluttered Home, Status Editor, and Settings for cleaner ergonomics.
+- Stronger, unmistakable Themes: raised official ETS2 backdrop visibility (`brightness(0.76)`), added per-theme frosted glass tinting (`--tint-rgb`), and widened theme accent contrast so switching themes visibly transforms the whole client atmosphere.
 - See [`CHANGELOG.md`](CHANGELOG.md) for the full version history.
 
 ---

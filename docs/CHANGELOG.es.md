@@ -2,7 +2,12 @@
 
 [English changelog](../CHANGELOG.md) · [Volver a la guía](README.es.md)
 
-## Última versión · v1.0.0
+## Última versión · v1.0.1
+
+- **Interfaz más intuitiva y despejada:** Renombrado **Temas DLC** a **Temas**, eliminada la pestaña **Repeticiones** y el grabador en Inicio/Ajustes, y simplificados Inicio y Editor de estado para evitar saturación visual.
+- **Temas mucho más notables al cambiarlos:** Mayor luminosidad y nitidez del fondo oficial de ETS2, cristal esmerilado tintado con la atmósfera de cada mapa (`--tint-rgb`) y colores de acento diferenciados que cambian toda la ventana al instante.
+
+## v1.0.0
 
 - **Migración completa a WebView2:** Nueva interfaz moderna en HTML/CSS/JS embebida en el ejecutable `.exe` con soporte HiDPI nativo, barra oscura nativa DWM, servidor local HTTP + SSE con token criptográfico y suspensión en bandeja del sistema (`TrySuspendAsync()`).
 - **Diseño sobrio de cliente real:** Superficies oscuras translúcidas (`backdrop-filter: blur`), bordes finos de `1 px`, botones planos y fondos reales oficiales de ETS2 sin degradados llamativos.

@@ -142,6 +142,7 @@ internal sealed partial class MainForm
             descEs = t.DescEs,
             accent = t.Accent,
             warm = t.Warm,
+            tintRgb = t.TintRgb,
             isDefault = t.IsDefault,
             cached = t.IsDefault || File.Exists(Path.Combine(themesDir, $"{t.Id}.jpg"))
         }).ToArray();
