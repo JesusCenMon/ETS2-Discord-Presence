@@ -2,15 +2,23 @@ namespace Ets2DiscordPresence;
 
 internal static class Program
 {
+    internal const string InstanceMutex = @"Local\ETS2DiscordPresence.Instance";
+
     [STAThread]
     private static void Main(string[] args)
     {
+        var start = System.Diagnostics.Stopwatch.GetTimestamp();
         if (args.Contains("--self-test") || args.Contains("--diagnostics-json"))
         {
             Environment.ExitCode = StartupDiagnostics.Run(args);
             return;
         }
         if (AppUpdater.HandleWorker(args)) return;
+        if (args.FirstOrDefault() == "--engine")
+        {
+            Environment.ExitCode = EngineCommands.Run(args[1..]);
+            return;
+        }
 
         var allowMulti = args.Contains("--multi");
         EventWaitHandle? signal = null;
@@ -18,7 +26,7 @@ internal static class Program
         if (!allowMulti)
         {
             signal = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\ETS2DiscordPresence.Show");
-            instance = new Mutex(true, @"Local\ETS2DiscordPresence.Instance", out var first);
+            instance = new Mutex(true, InstanceMutex, out var first);
             if (!first)
             {
                 signal.Set();
@@ -45,7 +53,7 @@ internal static class Program
             Application.SetColorMode(SystemColorMode.Dark);
 
             var startMinimized = args.Contains("--minimized") || args.Contains("--tray");
-            using var window = new MainForm(startMinimized);
+            using var window = new MainForm(startMinimized, () => AppUpdater.ConfirmStartup(args), localControl: !allowMulti);
             _ = window.Handle;
             RegisteredWaitHandle? activation = null;
             if (signal is not null)
@@ -59,7 +67,7 @@ internal static class Program
                     }
                 }, null, Timeout.Infinite, executeOnlyOnce: false);
             }
-            window.Shown += (_, _) => window.BeginInvoke(() => AppUpdater.ConfirmStartup(args));
+            window.Shown += (_, _) => EngineMetrics.StartupTime.Record(System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds);
             try { Application.Run(window); }
             finally { activation?.Unregister(null); }
         }

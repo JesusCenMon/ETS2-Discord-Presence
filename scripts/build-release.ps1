@@ -71,4 +71,24 @@ finally {
 }
 $hash = (Get-FileHash -LiteralPath $exePath -Algorithm SHA256).Hash.ToLowerInvariant()
 Set-Content -LiteralPath "$exePath.sha256" -Value "$hash  ETS2DiscordPresence.exe" -Encoding ascii
+Set-Content -LiteralPath (Join-Path $publishDir "SHA256SUMS.txt") -Value "$hash  ETS2DiscordPresence.exe" -Encoding ascii
+$sourceCommit = $null
+$sourceDirty = $null
+if (Get-Command git -ErrorAction SilentlyContinue) {
+    $commit = git -C $projectRoot rev-parse HEAD 2>$null
+    if ($LASTEXITCODE -eq 0) {
+        $sourceCommit = $commit
+        $sourceDirty = [bool](git -C $projectRoot status --porcelain)
+    }
+}
+[ordered]@{
+    version = $version[0]
+    commit = $sourceCommit
+    sourceHasLocalChanges = $sourceDirty
+    sdk = (dotnet --version)
+    checks = @('test-suite', 'packaged-self-test')
+    artifact = 'ETS2DiscordPresence.exe'
+    bytes = (Get-Item -LiteralPath $exePath).Length
+    sha256 = $hash
+} | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $publishDir 'BUILD-INFO.json') -Encoding utf8
 Write-Host "Creado: $exePath"

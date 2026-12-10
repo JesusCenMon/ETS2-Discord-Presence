@@ -40,13 +40,18 @@ internal static class LocalData
 
     public static void WriteFile(string path, string content) => WriteFile(path, Encoding.UTF8.GetBytes(content));
 
-    private static void WriteFile(string path, byte[] content)
+    internal static void WriteFile(string path, byte[] content) =>
+        WriteFile(path, destination => destination.Write(content));
+
+    internal static void WriteFile(string path, Action<Stream> write)
     {
+        path = Path.GetFullPath(path);
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         var temporary = $"{path}.{Guid.NewGuid():N}.tmp";
         try
         {
-            File.WriteAllBytes(temporary, content);
+            using (var destination = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                write(destination);
             File.Move(temporary, path, overwrite: true);
         }
         finally { File.Delete(temporary); }
@@ -60,8 +65,8 @@ internal static class LocalData
         RecordingFiles().Where(path => !string.Equals(path, active, StringComparison.OrdinalIgnoreCase))
             .Sum(path => new FileInfo(path).Length);
 
-    public static void Backup(string file, string? folder = null, bool includeRecordings = false, string? active = null,
-        IReadOnlySet<string>? only = null)
+    public static bool Backup(string file, string? folder = null, bool includeRecordings = false, string? active = null,
+        IReadOnlySet<string>? only = null, string? skipUnchangedFrom = null)
     {
         folder ??= Folder;
         var files = new Dictionary<string, BackupEntry>(StringComparer.OrdinalIgnoreCase);
@@ -84,6 +89,7 @@ internal static class LocalData
                 files.Add(name, new BackupEntry(Convert.ToHexString(SHA256.HashData(bytes)), Convert.ToBase64String(bytes)));
             }
         }
+        if (skipUnchangedFrom is not null && HasSameBackupData(skipUnchangedFrom, files)) return false;
         var remove = only?.Where(name => !files.ContainsKey(name)).ToArray();
         var document = JsonSerializer.Serialize(new BackupManifest(1, DateTimeOffset.UtcNow, "ETS2DiscordPresence",
             DesktopServices.Version.ToString(3), files, remove));
@@ -97,6 +103,20 @@ internal static class LocalData
             File.Move(candidate, destination, overwrite: true);
         }
         finally { File.Delete(candidate); }
+        return true;
+    }
+
+    private static bool HasSameBackupData(string previous, Dictionary<string, BackupEntry> current)
+    {
+        try
+        {
+            var (_, entries, removed) = ReadBackup(previous);
+            return removed.Length == 0 && entries.Count == current.Count && entries.All(entry =>
+                current.TryGetValue(entry.Key, out var candidate) &&
+                candidate.Sha256 == Convert.ToHexString(SHA256.HashData(entry.Value)));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or JsonException
+            or InvalidOperationException or KeyNotFoundException or FormatException) { return false; }
     }
 
     internal sealed record BackupInfo(DateTimeOffset Created, string Version, IReadOnlyDictionary<string, int> Counts, int RemovalCount);
@@ -274,14 +294,31 @@ internal static class LocalData
         WriteFile(FavoritesFile, JsonSerializer.Serialize(entries.Order().ToArray()));
     }
 
-    public static string[] OldRecordings(int days, string? active)
+    public static string[] OldRecordings(int days, string? active, EngineOptions? options = null)
     {
-        if (days <= 0) return [];
         var favorites = RecordingFavorites();
-        var threshold = DateTime.UtcNow.AddDays(-days);
-        return RecordingFiles().Where(file => !string.Equals(file, active, StringComparison.OrdinalIgnoreCase)
-            && !favorites.Contains(RecordingKey(file)) && File.GetLastWriteTimeUtc(file) < threshold).ToArray();
+        var now = DateTime.UtcNow;
+        return RecordingFiles().Where(file =>
+        {
+            if (string.Equals(file, active, StringComparison.OrdinalIgnoreCase)) return false;
+            var age = (now - File.GetLastWriteTimeUtc(file)).TotalDays;
+            if (favorites.Contains(RecordingKey(file)))
+                return Expired(options?.FavoriteRetentionDays, age);
+            if (!Expired(days, age) && !Expired(options?.RecoveredRetentionDays, age)) return false;
+            try
+            {
+                var recording = TelemetryReplay.ReadHeader(file);
+                var couldNeedRecovery = recording is null || recording.SchemaVersion == 1;
+                return Expired(couldNeedRecovery ? options?.RecoveredRetentionDays : days, age);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or JsonException)
+            {
+                return false;
+            }
+        }).ToArray();
     }
+
+    private static bool Expired(int? days, double age) => days is > 0 && age > Math.Min(days.Value, 3650);
 
     public static string[] ExpiredTrash() => Directory.Exists(RecordingTrash)
         ? Directory.EnumerateFiles(RecordingTrash, "ETS2-*.jsonl*").Where(file => IsRecordingPath(file)
@@ -334,9 +371,9 @@ internal static class LocalData
     private static bool IsRecordingPath(string path) => path.EndsWith(".jsonl", StringComparison.OrdinalIgnoreCase)
         || path.EndsWith(".jsonl.gz", StringComparison.OrdinalIgnoreCase);
 
-    public static void PruneRecordings(int days, string? active)
+    public static void PruneRecordings(int days, string? active, EngineOptions? options = null)
     {
         foreach (var _ in TrashedRecordings()) { }
-        foreach (var file in OldRecordings(days, active)) TrashRecording(file);
+        foreach (var file in OldRecordings(days, active, options)) TrashRecording(file);
     }
 }

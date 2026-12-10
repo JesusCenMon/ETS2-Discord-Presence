@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Net;
 using System.Text.RegularExpressions;
 
@@ -24,7 +25,13 @@ internal static class ThemeCatalog
     internal const string DefaultThemeId = "nordic";
     private static readonly Regex SafeIdPattern = new(@"^[a-z0-9_-]{2,24}$", RegexOptions.Compiled);
     private static readonly SemaphoreSlim DownloadGate = new(3, 3);
-    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(12) };
+    private const int MaximumArtworkBytes = 6 * 1024 * 1024;
+    private const long MaximumCacheBytes = 64 * 1024 * 1024;
+    private static readonly HttpClient Http = new(new HttpClientHandler { AllowAutoRedirect = false });
+    private static readonly ConcurrentDictionary<string, Lazy<Task<byte[]?>>> Downloads = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly Lazy<byte[]> EmbeddedDefault = new(LoadEmbeddedDefault);
+    private static long cacheRevision;
+    internal static long CacheRevision => Interlocked.Read(ref cacheRevision);
 
     internal static IReadOnlyList<ThemeInfo> All { get; } =
     [
@@ -135,7 +142,9 @@ internal static class ThemeCatalog
         return host is "shared.akamai.steamstatic.com" or "store.akamai.steamstatic.com" or "shared.fastly.steamstatic.com";
     }
 
-    internal static byte[] ReadEmbeddedDefault()
+    internal static byte[] ReadEmbeddedDefault() => EmbeddedDefault.Value;
+
+    private static byte[] LoadEmbeddedDefault()
     {
         using var stream = AppResources.Open("nordic-cover.jpg");
         using var copy = new MemoryStream();
@@ -144,7 +153,8 @@ internal static class ThemeCatalog
     }
 
     internal static async Task<(byte[] Bytes, string ContentType)> GetArtworkAsync(
-        string? rawId, string? cacheFolder = null, CancellationToken cancellationToken = default)
+        string? rawId, string? cacheFolder = null, CancellationToken cancellationToken = default,
+        bool allowDownload = false)
     {
         var id = Normalize(rawId);
         if (!SafeIdPattern.IsMatch(id) || id == DefaultThemeId)
@@ -156,69 +166,133 @@ internal static class ThemeCatalog
 
         var themesDir = cacheFolder ?? Path.Combine(LocalData.Folder, "cache", "themes");
         var cachePath = Path.Combine(themesDir, $"{id}.jpg");
+        var cached = await ReadCachedAsync(cachePath, cancellationToken).ConfigureAwait(false);
+        if (cached is not null || !allowDownload)
+            return (cached ?? ReadEmbeddedDefault(), "image/jpeg");
+
+        var job = Downloads.GetOrAdd(cachePath, path => new(
+            () => DownloadAndCacheAsync(info.Url, path), LazyThreadSafetyMode.ExecutionAndPublication));
         try
         {
-            if (File.Exists(cachePath))
-            {
-                var cached = await File.ReadAllBytesAsync(cachePath, cancellationToken).ConfigureAwait(false);
-                if (cached.Length > 2048) return (cached, "image/jpeg");
-            }
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
-
-        await DownloadGate.WaitAsync(cancellationToken).ConfigureAwait(false);
-        try
-        {
-            if (File.Exists(cachePath))
-            {
-                var cached = await File.ReadAllBytesAsync(cachePath, cancellationToken).ConfigureAwait(false);
-                if (cached.Length > 2048) return (cached, "image/jpeg");
-            }
-            using var request = new HttpRequestMessage(HttpMethod.Get, info.Url);
-            using var response = await Http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
-            if (response.StatusCode != HttpStatusCode.OK)
-                return (ReadEmbeddedDefault(), "image/jpeg");
-            var contentType = response.Content.Headers.ContentType?.MediaType ?? "";
-            if (!contentType.StartsWith("image/", StringComparison.OrdinalIgnoreCase))
-                return (ReadEmbeddedDefault(), "image/jpeg");
-
-            await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
-            using var buffer = new MemoryStream();
-            var chunk = new byte[32_768];
-            int read;
-            while ((read = await stream.ReadAsync(chunk, cancellationToken).ConfigureAwait(false)) > 0)
-            {
-                if (buffer.Length + read > 6 * 1024 * 1024)
-                    return (ReadEmbeddedDefault(), "image/jpeg");
-                buffer.Write(chunk, 0, read);
-            }
-            var bytes = buffer.ToArray();
-            if (bytes.Length < 2048) return (ReadEmbeddedDefault(), "image/jpeg");
-            try
-            {
-                Directory.CreateDirectory(themesDir);
-                var tmp = $"{cachePath}.{Guid.NewGuid():N}.tmp";
-                try
-                {
-                    await File.WriteAllBytesAsync(tmp, bytes, cancellationToken).ConfigureAwait(false);
-                    File.Move(tmp, cachePath, overwrite: true);
-                }
-                finally
-                {
-                    if (File.Exists(tmp)) File.Delete(tmp);
-                }
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
-            return (bytes, "image/jpeg");
-        }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or OperationCanceledException)
-        {
-            if (cancellationToken.IsCancellationRequested) throw;
-            return (ReadEmbeddedDefault(), "image/jpeg");
+            return (await job.Value.WaitAsync(cancellationToken).ConfigureAwait(false) ?? ReadEmbeddedDefault(), "image/jpeg");
         }
         finally
         {
-            DownloadGate.Release();
+            // One caller canceling its wait must not cancel a download another caller still needs.
+            if (job.Value.IsCompleted) Downloads.TryRemove(new KeyValuePair<string, Lazy<Task<byte[]?>>>(cachePath, job));
+            else _ = RemoveDownloadWhenDoneAsync(cachePath, job);
+        }
+    }
+
+    private static async Task RemoveDownloadWhenDoneAsync(string path, Lazy<Task<byte[]?>> job)
+    {
+        try { await job.Value.ConfigureAwait(false); }
+        finally { Downloads.TryRemove(new KeyValuePair<string, Lazy<Task<byte[]?>>>(path, job)); }
+    }
+
+    internal static bool IsArtworkCached(string id, string folder)
+    {
+        if (id == DefaultThemeId) return true;
+        if (!ById.ContainsKey(id)) return false;
+        try
+        {
+            using var file = File.OpenRead(Path.Combine(folder, id + ".jpg"));
+            if (file.Length is <= 2048 or > MaximumArtworkBytes) return false;
+            if (file.ReadByte() != 0xff || file.ReadByte() != 0xd8 || file.ReadByte() != 0xff) return false;
+            file.Seek(-2, SeekOrigin.End);
+            return file.ReadByte() == 0xff && file.ReadByte() == 0xd9;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return false; }
+    }
+
+    private static bool IsJpeg(byte[] bytes) =>
+        bytes.Length is > 2048 and <= MaximumArtworkBytes
+        && bytes[0] == 0xff && bytes[1] == 0xd8 && bytes[2] == 0xff
+        && bytes[^2] == 0xff && bytes[^1] == 0xd9;
+
+    private static async Task<byte[]?> ReadCachedAsync(string path, CancellationToken cancellation)
+    {
+        try
+        {
+            if (!File.Exists(path)) return null;
+            using var file = File.OpenRead(path);
+            if (file.Length is <= 2048 or > MaximumArtworkBytes) return null;
+            var bytes = new byte[(int)file.Length];
+            await file.ReadExactlyAsync(bytes, cancellation).ConfigureAwait(false);
+            return IsJpeg(bytes) ? bytes : null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return null; }
+    }
+
+    private static async Task<byte[]?> DownloadAndCacheAsync(string url, string path)
+    {
+        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(12));
+        var cancellation = deadline.Token;
+        try
+        {
+            await DownloadGate.WaitAsync(cancellation).ConfigureAwait(false);
+            try
+            {
+                var cached = await ReadCachedAsync(path, cancellation).ConfigureAwait(false);
+                if (cached is not null) return cached;
+
+                using var request = new HttpRequestMessage(HttpMethod.Get, url);
+                using var response = await Http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellation).ConfigureAwait(false);
+                var bytes = await ReadResponseArtworkAsync(response, cancellation).ConfigureAwait(false);
+                if (bytes is null) return null;
+
+                try
+                {
+                    LocalData.WriteFile(path, bytes);
+                    TrimCache(Path.GetDirectoryName(path)!, path);
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+                finally { Interlocked.Increment(ref cacheRevision); }
+                return bytes;
+            }
+            finally { DownloadGate.Release(); }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or HttpRequestException or OperationCanceledException)
+        {
+            return null;
+        }
+    }
+
+    internal static async Task<byte[]?> ReadResponseArtworkAsync(HttpResponseMessage response, CancellationToken cancellation)
+    {
+        if (response.StatusCode != HttpStatusCode.OK ||
+            !string.Equals(response.Content.Headers.ContentType?.MediaType, "image/jpeg", StringComparison.OrdinalIgnoreCase) ||
+            response.Content.Headers.ContentLength > MaximumArtworkBytes)
+            return null;
+
+        await using var input = await response.Content.ReadAsStreamAsync(cancellation).ConfigureAwait(false);
+        using var output = new MemoryStream();
+        var buffer = new byte[32_768];
+        int read;
+        while ((read = await input.ReadAsync(buffer, cancellation).ConfigureAwait(false)) != 0)
+        {
+            if (output.Length + read > MaximumArtworkBytes) return null;
+            output.Write(buffer, 0, read);
+        }
+        var bytes = output.ToArray();
+        if (response.Content.Headers.ContentLength is { } length && bytes.Length != length) return null;
+        return IsJpeg(bytes) ? bytes : null;
+    }
+
+    private static void TrimCache(string folder, string selectedArtwork)
+    {
+        var entries = new DirectoryInfo(folder).EnumerateFiles("*.jpg")
+            .Where(file => ById.ContainsKey(Path.GetFileNameWithoutExtension(file.Name)))
+            .OrderBy(file => file.LastWriteTimeUtc)
+            .ToArray();
+        var total = entries.Sum(file => file.Length);
+        foreach (var entry in entries)
+        {
+            if (total <= MaximumCacheBytes) break;
+            if (string.Equals(entry.FullName, selectedArtwork, StringComparison.OrdinalIgnoreCase)) continue;
+            var length = entry.Length;
+            entry.Delete();
+            total -= length;
         }
     }
 }

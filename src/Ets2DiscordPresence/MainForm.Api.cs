@@ -14,25 +14,75 @@ internal sealed partial class MainForm
     private bool? startsWithWindowsCached;
     private string? cachedLatestReaderVersion;
     private readonly SemaphoreSlim apiReplayGate = new(1, 1);
+    private readonly object recordingMetadataLock = new();
+    private readonly Dictionary<string, (long Bytes, DateTime Modified, TelemetryReplay.RecordingMetadata? Value)> recordingMetadata
+        = new(StringComparer.OrdinalIgnoreCase);
+
+    private (string Folder, long Revision, long Expires, object Value)? themeItemsCache;
+
+    private object GetThemeItems()
+    {
+        var themesDir = Path.Combine(LocalData.Folder, "cache", "themes");
+        var revision = ThemeCatalog.CacheRevision;
+        var now = Environment.TickCount64;
+        if (themeItemsCache is { } cached && cached.Folder == themesDir
+            && cached.Revision == revision && now < cached.Expires)
+            return cached.Value;
+
+        var themeItems = ThemeCatalog.All.Select(t => new
+        {
+            id = t.Id,
+            badge = t.Badge,
+            nameEn = t.NameEn,
+            nameEs = t.NameEs,
+            tagEn = t.TagEn,
+            tagEs = t.TagEs,
+            descEn = t.DescEn,
+            descEs = t.DescEs,
+            accent = t.Accent,
+            warm = t.Warm,
+            tintRgb = t.TintRgb,
+            isDefault = t.IsDefault,
+            cached = ThemeCatalog.IsArtworkCached(t.Id, themesDir)
+        }).ToArray();
+
+        themeItemsCache = (themesDir, revision, now + 10_000, themeItems);
+        return themeItems;
+    }
 
     private static string BackupStatusFile => Path.Combine(LocalData.Folder, "last-backup.txt");
+    private long backupRevision;
+    private (long Revision, long Expires, DateTimeOffset? Timestamp)? lastBackupCache;
 
     private DateTimeOffset? LastBackup()
     {
-        try { return File.Exists(BackupStatusFile) && DateTimeOffset.TryParse(File.ReadAllText(BackupStatusFile), out var date) ? date : null; }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return null; }
+        var now = Environment.TickCount64;
+        var revision = Interlocked.Read(ref backupRevision);
+        if (lastBackupCache is { } cached && revision == cached.Revision && now < cached.Expires)
+            return cached.Timestamp;
+        DateTimeOffset? timestamp = null;
+        try
+        {
+            if (File.Exists(BackupStatusFile) && DateTimeOffset.TryParse(File.ReadAllText(BackupStatusFile), out var date))
+                timestamp = date;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        lastBackupCache = (revision, now + 10_000, timestamp);
+        return timestamp;
     }
 
     private Task<T> RunOnUiAsync<T>(Func<T> func)
     {
         if (IsDisposed || !IsHandleCreated) return Task.FromCanceled<T>(new CancellationToken(true));
+        var cancellation = lifetime.Token;
+        if (cancellation.IsCancellationRequested) return Task.FromCanceled<T>(cancellation);
         if (!InvokeRequired) return Task.FromResult(func());
         var tcs = new TaskCompletionSource<T>(TaskCreationOptions.RunContinuationsAsynchronously);
         try
         {
             BeginInvoke(() =>
             {
-                if (IsDisposed) { tcs.TrySetCanceled(); return; }
+                if (IsDisposed || cancellation.IsCancellationRequested) { tcs.TrySetCanceled(); return; }
                 try { tcs.TrySetResult(func()); }
                 catch (Exception ex) { tcs.TrySetException(ex); }
             });
@@ -41,7 +91,7 @@ internal sealed partial class MainForm
         {
             tcs.TrySetCanceled();
         }
-        return tcs.Task;
+        return tcs.Task.WaitAsync(cancellation);
     }
 
     private Task RunOnUiAsync(Action action) => RunOnUiAsync(() => { action(); return true; });
@@ -65,6 +115,7 @@ internal sealed partial class MainForm
         GameScreen? gameScreen,
         bool coachArtwork)
     {
+        using var measurement = EngineMetrics.Measure(EngineMetrics.SnapshotTime);
         startsWithWindowsCached ??= SafeStartsWithWindows();
         var utcNow = DateTimeOffset.UtcNow;
         var pauseRemaining = pauseUntil is { } until && until > utcNow
@@ -88,64 +139,12 @@ internal sealed partial class MainForm
         }
 
         var entries = journal.Entries;
-        var nowLocal = DateTime.Now;
-        var weekStart = StartOfWeek(nowLocal);
-        var monthStart = new DateTime(nowLocal.Year, nowLocal.Month, 1);
-
-        var totalKm = 0d;
-        var totalSeconds = 0d;
-        var weekKm = 0d;
-        var monthKm = 0d;
-        var monthDeliveries = 0;
-        var totalFuel = 0d;
-        var totalRevenue = 0L;
-        var deliveredCount = 0;
-        var coachCount = 0;
-        var freeCount = 0;
-        var cancelledCount = 0;
-        var countrySet = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-
-        foreach (var e in entries)
-        {
-            totalKm += e.Km;
-            totalSeconds += e.DrivingSeconds;
-            totalFuel += e.FuelLitres;
-            if (e.Revenue is { } rev) totalRevenue += rev;
-            if (e.JourneyType == "coach") coachCount++;
-            else if (e.JourneyType == "free") freeCount++;
-            if (e.Result == "delivered") deliveredCount++;
-            else if (e.Result == "cancelled") cancelledCount++;
-
-            var stamp = (e.Finished ?? e.Started).ToLocalTime().DateTime;
-            if (stamp >= weekStart) weekKm += e.Km;
-            if (stamp >= monthStart)
-            {
-                monthKm += e.Km;
-                if (e.Result == "delivered") monthDeliveries++;
-            }
-            if (e.Measurements?.Countries is { } cList)
-                foreach (var c in cList) countrySet.Add(c);
-        }
+        var (totalKm, totalSeconds, weekKm, monthKm, monthDeliveries, totalFuel, totalRevenue,
+            deliveredCount, coachCount, freeCount, cancelledCount, countriesCount) = GetJournalTotals(DateTime.Now);
 
         var feat = preferences.Features;
         var themeId = ThemeCatalog.Normalize(feat.DlcTheme);
-        var themesDir = Path.Combine(LocalData.Folder, "cache", "themes");
-        var themeItems = ThemeCatalog.All.Select(t => new
-        {
-            id = t.Id,
-            badge = t.Badge,
-            nameEn = t.NameEn,
-            nameEs = t.NameEs,
-            tagEn = t.TagEn,
-            tagEs = t.TagEs,
-            descEn = t.DescEn,
-            descEs = t.DescEs,
-            accent = t.Accent,
-            warm = t.Warm,
-            tintRgb = t.TintRgb,
-            isDefault = t.IsDefault,
-            cached = t.IsDefault || File.Exists(Path.Combine(themesDir, $"{t.Id}.jpg"))
-        }).ToArray();
+        var themeItems = GetThemeItems();
 
         var localArtwork = DiscordArtUrl(presence?.Image, coachArtwork, preferences.DiscordLanguage == "en",
             preferences.SharesCountry ? country : null);
@@ -342,7 +341,7 @@ internal sealed partial class MainForm
                 monthDeliveries,
                 totalFuelLitres = Math.Round(totalFuel, 0),
                 totalRevenue,
-                countriesCount = countrySet.Count,
+                countriesCount,
                 completedTrip = completedTrip is null ? null : MapTripEntry(completedTrip)
             }
         };
@@ -407,7 +406,7 @@ internal sealed partial class MainForm
             var id = Uri.UnescapeDataString(path["/api/theme-art/".Length..]);
             var (bytes, mime) = await ThemeCatalog.GetArtworkAsync(id, cancellationToken: lifetime.Token).ConfigureAwait(false);
             return new UiServer.HttpResponseData(200, mime, bytes,
-                new Dictionary<string, string> { ["Cache-Control"] = "public, max-age=86400" });
+                new Dictionary<string, string> { ["Cache-Control"] = "private, no-store" });
         }
 
         if (method == "GET" && path.StartsWith("/api/discord-art/", StringComparison.Ordinal))
@@ -486,6 +485,10 @@ internal sealed partial class MainForm
         using var doc = ParseJsonBody(body);
         if (doc is null) return UiServer.Json(400, new { error = "Invalid JSON" });
         var root = doc.RootElement;
+        var selectedTheme = TryString(root, "dlcTheme", out var theme) ? ThemeCatalog.Normalize(theme) : null;
+        if (selectedTheme is not null)
+            await ThemeCatalog.GetArtworkAsync(selectedTheme, cancellationToken: lifetime.Token, allowDownload: true).ConfigureAwait(false);
+        string? themeSaveError = null;
 
         await RunOnUiAsync(() =>
         {
@@ -522,8 +525,8 @@ internal sealed partial class MainForm
 
             if (TryString(root, "discordMode", out var dMode) && dMode is "normal" or "stream" or "private")
                 opt = opt with { DiscordMode = dMode };
-            if (TryString(root, "dlcTheme", out var theme))
-                opt = opt with { DlcTheme = ThemeCatalog.Normalize(theme) };
+            if (selectedTheme is not null)
+                opt = opt with { DlcTheme = selectedTheme };
             if (TryString(root, "accentPreset", out var accent) && accent.Length is > 0 and <= 24)
                 opt = opt with { AccentPreset = accent };
 
@@ -588,8 +591,14 @@ internal sealed partial class MainForm
             }
 
             SavePreferences(cur with { Options = opt });
+            if (selectedTheme is not null)
+            {
+                themeSaveError = settingsError;
+                BroadcastState();
+            }
         }).ConfigureAwait(false);
 
+        if (themeSaveError is not null) return UiServer.Json(500, new { error = themeSaveError });
         return UiServer.Json(200, new { ok = true });
     }
 
@@ -609,16 +618,24 @@ internal sealed partial class MainForm
 
             case "installUpdate":
             {
-                var target = await RunOnUiAsync(() => availableUpdate).ConfigureAwait(false);
+                var (target, alreadyDownloading) = await RunOnUiAsync<(AppUpdate? Target, bool InProgress)>(() =>
+                {
+                    if (updateDownloading) return (null, true);
+                    if (availableUpdate is not { } update) return (null, false);
+                    updateDownloading = true;
+                    updateProgressPercent = 0;
+                    return (update, false);
+                }).ConfigureAwait(false);
+                if (alreadyDownloading) return UiServer.Json(409, new { error = "An update is already in progress" });
                 if (target is null) return UiServer.Json(400, new { error = "No update available" });
+                var cancellation = lifetime.Token;
                 try
                 {
-                    await RunOnUiAsync(() => { updateDownloading = true; updateProgressPercent = 0; BroadcastState(); }).ConfigureAwait(false);
                     var exePath = Application.ExecutablePath;
-                    await AppUpdater.DownloadAsync(target, exePath, lifetime.Token, new Progress<(long Received, long? Total)>(p =>
+                    await AppUpdater.DownloadAsync(target, exePath, cancellation, new Progress<(long Received, long? Total)>(p =>
                     {
-                        updateProgressPercent = p.Total is > 0 ? Math.Clamp((int)(p.Received * 100 / p.Total.Value), 0, 100) : 0;
-                        BroadcastState();
+                        Volatile.Write(ref updateProgressPercent,
+                            p.Total is > 0 ? Math.Clamp((int)(p.Received * 100 / p.Total.Value), 0, 100) : 0);
                     })).ConfigureAwait(false);
                     await RunOnUiAsync(() =>
                     {
@@ -628,7 +645,7 @@ internal sealed partial class MainForm
                     }).ConfigureAwait(false);
                     return UiServer.Json(200, new { ok = true });
                 }
-                catch (Exception ex) when (ex is not OperationCanceledException)
+                catch (Exception ex) when (ex is not OperationCanceledException || !cancellation.IsCancellationRequested)
                 {
                     await RunOnUiAsync(() =>
                     {
@@ -807,7 +824,7 @@ internal sealed partial class MainForm
                         var snapshot = Path.Combine(LocalData.Folder, "backups", $"Antes-de-restaurar-{DateTime.UtcNow:yyyyMMdd-HHmmss}-{Guid.NewGuid():N}.ets2backup");
                         LocalData.Restore(picker.FileName, snapshot: snapshot);
                         preferences = AppSettings.Load();
-                        journal = new TripJournal(LocalData.JournalPath(preferences.DriverProfile));
+                        journal = new TripJournal(LocalData.JournalPath(preferences.DriverProfile), backgroundSaves: true);
                         completedTrip = null;
                         privateDestination = true;
                         publishImmediately = true;
@@ -839,7 +856,7 @@ internal sealed partial class MainForm
                     Close();
                     break;
                 case "pruneStorage":
-                    LocalData.PruneRecordings(preferences.RetentionDays > 0 ? preferences.RetentionDays : 30, recordingPath);
+                    LocalData.PruneRecordings(preferences.RetentionDays > 0 ? preferences.RetentionDays : 30, recordingPath, preferences.Features.Automation);
                     RefreshPresence();
                     ShowStatusToast(L("Almacenamiento optimizado", "Storage cleaned"));
                     break;
@@ -875,7 +892,8 @@ internal sealed partial class MainForm
                     var existing = (preferences.Drivers ?? []).ToList();
                     if (!string.IsNullOrEmpty(dName) && !existing.Contains(dName, StringComparer.OrdinalIgnoreCase))
                         existing.Add(dName);
-                    SavePreferences(preferences with { DriverProfile = dName, Drivers = existing.ToArray() });
+                    if (!SavePreferences(preferences with { DriverProfile = dName, Drivers = existing.ToArray() }))
+                        return new { ok = false, error = settingsError };
                     RefreshPresence();
                     ShowStatusToast(string.IsNullOrEmpty(dName) ? L("Perfil principal activo", "Primary driver active") : L($"Perfil {dName} activo", $"Switched to driver {dName}"));
                     break;
@@ -885,7 +903,8 @@ internal sealed partial class MainForm
                     if (!TryString(root, "name", out var delName) || string.IsNullOrWhiteSpace(delName)) break;
                     var list = (preferences.Drivers ?? []).Where(d => !string.Equals(d, delName.Trim(), StringComparison.OrdinalIgnoreCase)).ToArray();
                     var activeDriver = string.Equals(preferences.DriverProfile, delName.Trim(), StringComparison.OrdinalIgnoreCase) ? "" : preferences.DriverProfile;
-                    SavePreferences(preferences with { DriverProfile = activeDriver, Drivers = list });
+                    if (!SavePreferences(preferences with { DriverProfile = activeDriver, Drivers = list }))
+                        return new { ok = false, error = settingsError };
                     RefreshPresence();
                     break;
                 }
@@ -978,186 +997,27 @@ internal sealed partial class MainForm
         return UiServer.Json(200, evaluated);
     }
 
-    private async Task<UiServer.HttpResponseData> HandleJournalGetAsync(Dictionary<string, string> query)
+    private TelemetryReplay.RecordingMetadata? ReadRecordingMetadata(FileInfo info)
     {
-        var showTrash = query.TryGetValue("trash", out var tr) && tr == "1";
-        var q = query.TryGetValue("q", out var qv) ? qv.Trim() : "";
-        var resultFilter = query.TryGetValue("result", out var rf) ? rf : "all";
-        var kindFilter = query.TryGetValue("kind", out var kf) ? kf : "all";
-        var favoritesOnly = query.TryGetValue("favorites", out var fav) && fav == "1";
-        var sort = query.TryGetValue("sort", out var sf) ? sf : "date";
-        var desc = !query.TryGetValue("desc", out var df) || df != "0";
-        var page = query.TryGetValue("page", out var pf) && int.TryParse(pf, out var pNum) ? Math.Max(1, pNum) : 1;
-        var pageSize = query.TryGetValue("pageSize", out var psf) && int.TryParse(psf, out var psNum) ? Math.Clamp(psNum, 10, 500) : 50;
-
-        var data = await RunOnUiAsync(() =>
+        var path = info.FullName;
+        var length = info.Length;
+        var modified = info.LastWriteTimeUtc;
+        lock (recordingMetadataLock)
         {
-            var all = showTrash ? journal.Trash : journal.Entries;
-            IEnumerable<TripEntry> seq = all;
-            if (!string.IsNullOrEmpty(q))
-                seq = seq.Where(e =>
-                    e.Origin.Contains(q, StringComparison.OrdinalIgnoreCase) ||
-                    e.Destination.Contains(q, StringComparison.OrdinalIgnoreCase) ||
-                    e.Cargo.Contains(q, StringComparison.OrdinalIgnoreCase) ||
-                    e.Notes.Contains(q, StringComparison.OrdinalIgnoreCase) ||
-                    e.Tags.Contains(q, StringComparison.OrdinalIgnoreCase) ||
-                    (e.Truck?.Contains(q, StringComparison.OrdinalIgnoreCase) ?? false));
+            if (recordingMetadata.TryGetValue(path, out var entry) && entry.Bytes == length && entry.Modified == modified)
+                return entry.Value;
+        }
 
-            if (resultFilter is "delivered" or "cancelled" or "ended")
-                seq = seq.Where(e => string.Equals(e.Result, resultFilter, StringComparison.OrdinalIgnoreCase));
-
-            if (kindFilter is "delivery" or "coach" or "free")
-                seq = seq.Where(e => string.Equals(e.JourneyType ?? "delivery", kindFilter, StringComparison.OrdinalIgnoreCase));
-
-            if (favoritesOnly)
-                seq = seq.Where(e => e.Favorite);
-
-            seq = (sort, desc) switch
-            {
-                ("km", false) => seq.OrderBy(e => e.Km),
-                ("km", true) => seq.OrderByDescending(e => e.Km),
-                ("duration", false) => seq.OrderBy(e => e.DrivingSeconds),
-                ("duration", true) => seq.OrderByDescending(e => e.DrivingSeconds),
-                ("cargo", false) => seq.OrderBy(e => e.Cargo, StringComparer.CurrentCultureIgnoreCase),
-                ("cargo", true) => seq.OrderByDescending(e => e.Cargo, StringComparer.CurrentCultureIgnoreCase),
-                ("date", false) => seq.OrderBy(e => e.Finished ?? e.Started),
-                _ => seq.OrderByDescending(e => e.Finished ?? e.Started)
-            };
-
-            var filtered = seq.ToList();
-            var items = filtered.Skip((page - 1) * pageSize).Take(pageSize).Select(MapTripEntry).ToArray();
-
-            // Analytics derived exclusively from actual journal entries
-            var activeEntries = journal.Entries;
-            var topRoutes = activeEntries
-                .Where(e => !string.IsNullOrWhiteSpace(e.Origin) && !string.IsNullOrWhiteSpace(e.Destination))
-                .GroupBy(e => $"{e.Origin} → {e.Destination}")
-                .OrderByDescending(g => g.Sum(x => x.Km))
-                .Take(6)
-                .Select(g => new { route = g.Key, count = g.Count(), km = Math.Round(g.Sum(x => x.Km), 1) })
-                .ToArray();
-
-            var topCargoes = activeEntries
-                .Where(e => !string.IsNullOrWhiteSpace(e.Cargo))
-                .GroupBy(e => e.Cargo)
-                .OrderByDescending(g => g.Count())
-                .Take(6)
-                .Select(g => new { cargo = g.Key, count = g.Count(), km = Math.Round(g.Sum(x => x.Km), 1) })
-                .ToArray();
-
-            var topTrucks = activeEntries
-                .Where(e => !string.IsNullOrWhiteSpace(e.Truck))
-                .GroupBy(e => e.Truck!)
-                .OrderByDescending(g => g.Sum(x => x.Km))
-                .Take(6)
-                .Select(g => new { truck = g.Key, count = g.Count(), km = Math.Round(g.Sum(x => x.Km), 1) })
-                .ToArray();
-
-            var countryCounts = activeEntries
-                .SelectMany(e => e.Measurements?.Countries ?? [])
-                .GroupBy(c => c)
-                .OrderByDescending(g => g.Count())
-                .Take(10)
-                .Select(g => new { code = g.Key, name = Countries.Name(g.Key, English) ?? g.Key, count = g.Count() })
-                .ToArray();
-
-            var days14 = Enumerable.Range(0, 14).Select(i => DateTime.Today.AddDays(-13 + i)).ToArray();
-            var dailySeries = days14.Select(day => new
-            {
-                label = day.ToString("MM/dd", CultureInfo.InvariantCulture),
-                km = Math.Round(activeEntries.Where(e => (e.Finished ?? e.Started).ToLocalTime().Date == day).Sum(e => e.Km), 1),
-                trips = activeEntries.Count(e => (e.Finished ?? e.Started).ToLocalTime().Date == day)
-            }).ToArray();
-
-            return new
-            {
-                total = filtered.Count,
-                activeTotal = journal.Entries.Count,
-                trashTotal = journal.Trash.Count,
-                page,
-                pageSize,
-                items,
-                analytics = new { topRoutes, topCargoes, topTrucks, countries = countryCounts, dailySeries }
-            };
-        }).ConfigureAwait(false);
-
-        return UiServer.Json(200, data);
-    }
-
-    private async Task<UiServer.HttpResponseData> HandleJournalPostAsync(string body)
-    {
-        using var doc = ParseJsonBody(body);
-        if (doc is null || !TryString(doc.RootElement, "op", out var op))
-            return UiServer.Json(400, new { error = "Missing op" });
-        var root = doc.RootElement;
-
-        var res = await RunOnUiAsync<object>(() =>
+        TelemetryReplay.RecordingMetadata? metadata;
+        try { metadata = TelemetryReplay.ReadHeader(path); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or InvalidDataException) { return null; }
+        lock (recordingMetadataLock)
         {
-            switch (op)
-            {
-                case "update":
-                {
-                    if (!TryString(root, "id", out var idStr) || !Guid.TryParse(idStr, out var id))
-                        return new { ok = false, error = "Invalid id" };
-                    var notes = TryString(root, "notes", out var n) ? n : "";
-                    var tags = TryString(root, "tags", out var t) ? t : "";
-                    var fav = TryBool(root, "favorite", out var f) && f;
-                    return new { ok = journal.UpdateDetails(id, notes, tags, fav) };
-                }
-                case "remove":
-                {
-                    if (!TryString(root, "id", out var idStr) || !Guid.TryParse(idStr, out var id))
-                        return new { ok = false, error = "Invalid id" };
-                    var removed = journal.Remove(id);
-                    BroadcastState();
-                    return new { ok = removed };
-                }
-                case "restore":
-                {
-                    if (!TryString(root, "id", out var idStr) || !Guid.TryParse(idStr, out var id))
-                        return new { ok = false, error = "Invalid id" };
-                    var restored = journal.Restore(id);
-                    BroadcastState();
-                    return new { ok = restored };
-                }
-                case "bulk":
-                {
-                    if (!root.TryGetProperty("ids", out var idsEl) || idsEl.ValueKind != JsonValueKind.Array)
-                        return new { ok = false, error = "Invalid ids" };
-                    var ids = idsEl.EnumerateArray().Select(e => Guid.TryParse(e.GetString(), out var g) ? g : Guid.Empty).Where(g => g != Guid.Empty).ToArray();
-                    var tag = TryString(root, "tag", out var tg) && !string.IsNullOrWhiteSpace(tg) ? tg : null;
-                    var fav = TryBool(root, "favorite", out var f) && f;
-                    return new { ok = journal.EditMany(ids, tag, fav) };
-                }
-                case "move":
-                {
-                    if (!root.TryGetProperty("ids", out var idsEl) || idsEl.ValueKind != JsonValueKind.Array)
-                        return new { ok = false, error = "Invalid ids" };
-                    var ids = idsEl.EnumerateArray().Select(e => Guid.TryParse(e.GetString(), out var g) ? g : Guid.Empty).Where(g => g != Guid.Empty).ToArray();
-                    var targetDriver = TryString(root, "targetDriver", out var td) ? td.Trim() : "";
-                    var target = new TripJournal(LocalData.JournalPath(targetDriver));
-                    var moved = journal.MoveMany(ids, target);
-                    BroadcastState();
-                    return new { ok = moved };
-                }
-                case "export":
-                {
-                    using var picker = new SaveFileDialog
-                    {
-                        Filter = "CSV (*.csv)|*.csv",
-                        FileName = $"ETS2-Trips-{DateTime.Today:yyyy-MM-dd}.csv"
-                    };
-                    if (picker.ShowDialog(this) != DialogResult.OK) return new { ok = true, cancelled = true };
-                    TripJournal.Export(picker.FileName, journal.Entries, English);
-                    ShowStatusToast(L("Diario exportado a CSV", "Journal exported to CSV"));
-                    return new { ok = true, exported = journal.Entries.Count };
-                }
-                default:
-                    return new { ok = false, error = "Unknown op" };
-            }
-        }).ConfigureAwait(false);
-
-        return UiServer.Json(200, res);
+            if (recordingMetadata.Count >= 128 && !recordingMetadata.ContainsKey(path))
+                recordingMetadata.Remove(recordingMetadata.Keys.First());
+            recordingMetadata[path] = (length, modified, metadata);
+        }
+        return metadata;
     }
 
     private async Task<UiServer.HttpResponseData> HandleReplaysGetListAsync()
@@ -1172,8 +1032,7 @@ internal sealed partial class MainForm
             {
                 var info = new FileInfo(f);
                 activeBytes += info.Length;
-                TelemetryReplay.RecordingMetadata? meta = null;
-                try { meta = TelemetryReplay.ReadHeader(f); } catch { }
+                var meta = ReadRecordingMetadata(info);
                 active.Add(new
                 {
                     file = Path.GetFileName(f),
@@ -1195,8 +1054,7 @@ internal sealed partial class MainForm
             var trashed = LocalData.TrashedRecordings().Select(f =>
             {
                 var info = new FileInfo(f);
-                TelemetryReplay.RecordingMetadata? meta = null;
-                try { meta = TelemetryReplay.ReadHeader(f); } catch { }
+                var meta = ReadRecordingMetadata(info);
                 return (object)new
                 {
                     file = Path.GetFileName(f),

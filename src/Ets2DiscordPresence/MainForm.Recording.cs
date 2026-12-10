@@ -2,6 +2,9 @@ namespace Ets2DiscordPresence;
 
 internal sealed partial class MainForm
 {
+    private readonly RollingRecording rollingRecording = new();
+    private long? recordingTailUntil;
+    private Guid? recordingTrip;
     private bool recordingAuto;
     private bool recordingPaused;
     private long recordingPausedAt;
@@ -13,14 +16,7 @@ internal sealed partial class MainForm
     private long storedBytes;
     private bool markerHotkeyRegistered;
 
-    private static string? JobId(TelemetrySnapshot? snapshot) => snapshot switch
-    {
-        { OnJob: true, Coach: true, DestinationCity.Length: > 0 } =>
-            $"coach|{snapshot.SourceCity}|{snapshot.DestinationCity}|{snapshot.Signals?.DestinationId}",
-        { OnJob: true, Coach: false, Signals: { } signals } =>
-            $"{signals.Deadline}|{signals.JobKey}|{snapshot.SourceCity}|{snapshot.DestinationCity}",
-        _ => null
-    };
+    private static string? JobId(TelemetrySnapshot? snapshot) => JourneyIdentity.Current(snapshot);
 
     private bool StartRecording(bool automatic, long now, string? job)
     {
@@ -37,14 +33,19 @@ internal sealed partial class MainForm
             recording = new StreamWriter(new FileStream(file, FileMode.CreateNew, FileAccess.Write, FileShare.Read));
             recordingPath = file;
             recordingFrames = 0;
-            TelemetryReplay.WriteHeader(recording);
+            var lead = automatic ? rollingRecording.Slice(now, preferences.Features.Automation.RecordingLeadSeconds) : null;
+            recordingStarted = lead?.Start ?? now;
+            TelemetryReplay.WriteHeader(recording, DateTimeOffset.UtcNow.AddMilliseconds(recordingStarted - now));
             recording.Flush();
-            recordingStarted = now;
-            recordingFrames = 0;
             RegisterPrivacyShortcut();
             recordingAuto = automatic;
             recordedJob = job;
-            return true;
+            if (lead is { } context)
+            {
+                foreach (var frame in context.Frames)
+                    AppendFrame(frame.Trip, context.Start + frame.ElapsedMs, frame.Marker, frame.Event);
+            }
+            return recording is not null;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -88,8 +89,13 @@ internal sealed partial class MainForm
             else if (path is not null)
             {
                 var saved = TelemetryReplay.ReadDetailed(path);
-                if (saved.RecoveredTail) return RecordingFinish.Recoverable;
-                TelemetryReplay.Save(path, saved.Frames, saved.Metadata?.Created);
+                if (saved.RecoveredTail)
+                {
+                    if (recordingTrip is { } recoverable) journal.AttachRecording(recoverable, Path.GetFileName(path));
+                    return RecordingFinish.Recoverable;
+                }
+                if (recordingTrip is { } tripId) journal.AttachRecording(tripId, Path.GetFileName(path));
+                TelemetryReplay.Save(path, saved.Frames, saved.Metadata?.StartedAt ?? saved.Metadata?.Created);
             }
             return empty || path is null ? RecordingFinish.Empty : RecordingFinish.Saved;
         }
@@ -104,20 +110,24 @@ internal sealed partial class MainForm
             recordingPath = null;
             recordingAuto = recordingPaused = false;
             recordedJob = null;
+            recordingTrip = null;
+            recordingTailUntil = null;
             nextQuotaCheck = 0;
             if (!Disposing && !IsDisposed) RegisterPrivacyShortcut();
         }
     }
 
-    private void UpdateRecording(TelemetrySnapshot? snapshot, TripEntry? ending, long now)
+    private void UpdateRecording(TelemetrySnapshot? snapshot, TripEntry? ending, long now, string? boundary)
     {
         var job = JobId(snapshot);
+        var options = preferences.Features.Automation;
         if (job is not null && job != manualStopJob) manualStopJob = null;
         if (recording is not null && recordingAuto && ending is null
-            && (!gameRunning || !preferences.Features.AutoRecord || job is not null && job != recordedJob))
+            && (!gameRunning || !preferences.Features.AutoRecord || recordingTailUntil is { } end && now >= end
+                || recordingTailUntil is null && job is not null && job != recordedJob))
             FinishRecording();
         if (recording is null && ending is null && preferences.Features.AutoRecord && !(demoUntil > DateTimeOffset.UtcNow) && !replayOpen
-            && job is not null && job != manualStopJob)
+            && job is not null && job != manualStopJob && (!options.RecordOnPickup || snapshot?.Coach == true || snapshot?.Signals?.Loaded == true))
         {
             if (!StartRecording(automatic: true, now, job)) manualStopJob = job;
         }
@@ -126,18 +136,27 @@ internal sealed partial class MainForm
         if (!recordingPaused && !nextCoachRoute && (snapshot is not null || recordingFrames > 0))
         {
             AppendFrame(snapshot, now, eventKind: routeRecalculated ? "route_changed" : null);
-            if (journal.BoundaryCountry is { } border && recording is not null)
+            if (boundary is { } border && recording is not null)
                 AppendFrame(snapshot, now, eventKind: $"border:{border}");
         }
         if (ending is not null && recordedJob is { } activeJob
             && activeJob.StartsWith("coach|", StringComparison.Ordinal) == (ending.JourneyType == "coach")
             && recordingPath is { } path && recordingFrames > 0)
         {
-            journal.AttachRecording(ending.Id, Path.GetFileName(path));
-            if (recordingAuto) FinishRecording();
-            else recordedJob = null;
+            if (recordingAuto)
+            {
+                recordingTrip = ending.Id;
+                var tail = Math.Clamp(options.RecordingTailSeconds, 0, 120);
+                if (tail > 0 && gameRunning && ending.Result == "delivered") recordingTailUntil = now + tail * 1000L;
+                else FinishRecording();
+            }
+            else
+            {
+                journal.AttachRecording(ending.Id, Path.GetFileName(path));
+                recordedJob = null;
+            }
         }
-        else if (recordingAuto && snapshot is { OnJob: false })
+        else if (recordingAuto && recordingTailUntil is null && snapshot is { OnJob: false })
         {
             FinishRecording();
         }
@@ -197,22 +216,32 @@ internal sealed partial class MainForm
         try
         {
             if (!Path.IsPathFullyQualified(folder)) return;
-            // Flush on the owning thread, then scan/copy immutable files on the worker.
+            var cancellation = lifetime.Token;
+            var existing = await Task.Run(() => Directory.Exists(folder)
+                ? Directory.EnumerateFiles(folder, "ETS2-automatico*.ets2backup")
+                    .Where(path => Path.GetFileName(path) == "ETS2-automatico.ets2backup" ||
+                        System.Text.RegularExpressions.Regex.IsMatch(Path.GetFileName(path), @"^ETS2-automatico-\d{8}-\d{6}\.ets2backup$"))
+                    .OrderByDescending(File.GetLastWriteTimeUtc).ToArray()
+                : [], cancellation);
+            if (cancellation.IsCancellationRequested || IsDisposed || preferences.Features.BackupFolder != folder) return;
+            if (existing.Length > 0 && File.GetLastWriteTimeUtc(existing[0]) > DateTime.UtcNow.AddDays(-interval)) return;
+
+            // Only bring the journal up to date when this run will actually create a backup.
             journal.Flush();
             if (journal.Error is not null) return;
             await Task.Run(() =>
             {
-                var existing = Directory.Exists(folder) ? Directory.EnumerateFiles(folder, "ETS2-automatico*.ets2backup")
-                    .Where(path => Path.GetFileName(path) == "ETS2-automatico.ets2backup" ||
-                        System.Text.RegularExpressions.Regex.IsMatch(Path.GetFileName(path), @"^ETS2-automatico-\d{8}-\d{6}\.ets2backup$"))
-                    .OrderByDescending(File.GetLastWriteTimeUtc).ToArray() : [];
-                if (existing.Length > 0 && File.GetLastWriteTimeUtc(existing[0]) > DateTime.UtcNow.AddDays(-interval)) return;
+                cancellation.ThrowIfCancellationRequested();
                 var path = Path.Combine(folder, $"ETS2-automatico-{DateTime.UtcNow:yyyyMMdd-HHmmss}.ets2backup");
-                SaveBackup(path);
+                if (!SaveBackup(path, skipUnchangedFrom: existing.FirstOrDefault())) return;
                 foreach (var old in existing.Skip(keep - 1))
+                {
+                    if (cancellation.IsCancellationRequested) break;
                     File.Delete(old);
-            });
+                }
+            }, cancellation);
         }
+        catch (OperationCanceledException) { }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or InvalidDataException)
         {
             if (!IsDisposed) settingsError = L("La copia automática no pudo guardarse.", "The automatic backup could not be saved.");

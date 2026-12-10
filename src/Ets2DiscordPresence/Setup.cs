@@ -12,7 +12,8 @@ internal sealed record AppSettings(string GamePath = "", bool Sharing = true, bo
     string? CityCatalog = null, string Profile = "custom", string[]? PresenceOrder = null,
     string[]? PanelOrder = null, string[]? HiddenPanels = null,
     string DriverProfile = "", string[]? Drivers = null, int TextPercent = 100, int RetentionDays = 0,
-    int FuelThreshold = 0, int PrivacyShortcut = 0, bool ActivityImage = true, bool ActivityTimer = true, bool ShowArtwork = false, AppOptions? Options = null, bool PreviewUpdates = false, bool? ShowCountry = null)
+    int FuelThreshold = 0, int PrivacyShortcut = 0, bool ActivityImage = true, bool ActivityTimer = true, bool ShowArtwork = false, AppOptions? Options = null, bool PreviewUpdates = false, bool? ShowCountry = null,
+    Dictionary<string, DriverEngineProfile>? DriverEngineProfiles = null)
 {
     [System.Text.Json.Serialization.JsonIgnore]
     public AppOptions Features => Options ?? new();
@@ -72,24 +73,53 @@ internal static class SteamLocator
 {
     public static string? FindGame()
     {
-        using var steam = Registry.CurrentUser.OpenSubKey(@"Software\Valve\Steam");
-        var steamPath = steam?.GetValue("SteamPath") as string;
-        if (string.IsNullOrWhiteSpace(steamPath)) return null;
-        steamPath = steamPath.Replace('/', '\\');
-        var libraries = new List<string> { steamPath };
-        var vdf = Path.Combine(steamPath, "steamapps", "libraryfolders.vdf");
-        if (File.Exists(vdf))
+        using var user = Registry.CurrentUser.OpenSubKey(@"Software\Valve\Steam");
+        using var machine = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\WOW6432Node\Valve\Steam");
+        var roots = new[] { user?.GetValue("SteamPath") as string, machine?.GetValue("InstallPath") as string,
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), "Steam") };
+        foreach (var root in roots.OfType<string>().Where(Path.IsPathFullyQualified).Distinct(StringComparer.OrdinalIgnoreCase))
         {
-            var content = File.ReadAllText(vdf);
-            foreach (Match match in Regex.Matches(content, "\"path\"\\s*\"([^\"]+)\"", RegexOptions.IgnoreCase))
-                libraries.Add(match.Groups[1].Value.Replace(@"\\", @"\"));
-        }
-        foreach (var library in libraries.Distinct(StringComparer.OrdinalIgnoreCase))
-        {
-            var game = Path.Combine(library, "steamapps", "common", "Euro Truck Simulator 2");
-            if (File.Exists(Path.Combine(game, "bin", "win_x64", "eurotrucks2.exe"))) return game;
+            if (FindInSteam(root) is { } game) return game;
         }
         return null;
+    }
+
+    internal static string? FindInSteam(string root)
+    {
+        var libraries = new List<string> { root };
+        var vdf = Path.Combine(root, "steamapps", "libraryfolders.vdf");
+        if (File.Exists(vdf))
+            libraries.AddRange(ReadVdf(vdf)
+                .Where(pair => pair.Key == "path" || pair.Key.All(char.IsAsciiDigit))
+                .Select(pair => pair.Value).Where(Path.IsPathFullyQualified));
+        foreach (var library in libraries.Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            var steamapps = Path.Combine(library, "steamapps");
+            var manifest = Path.Combine(steamapps, "appmanifest_227300.acf");
+            var name = File.Exists(manifest) ? ReadVdf(manifest).FirstOrDefault(pair => pair.Key == "installdir").Value : null;
+            if (!string.IsNullOrEmpty(name) && name == Path.GetFileName(name) && name is not ("." or ".."))
+            {
+                var candidate = Path.Combine(steamapps, "common", name);
+                if (IsValidGamePath(candidate)) return candidate;
+            }
+            var game = Path.Combine(steamapps, "common", "Euro Truck Simulator 2");
+            if (IsValidGamePath(game)) return game;
+        }
+        return null;
+    }
+
+    private static IEnumerable<KeyValuePair<string, string>> ReadVdf(string file)
+    {
+        if (new FileInfo(file).Length > 2_000_000) yield break;
+        var input = File.ReadAllText(file);
+        const string quotedPair = """
+            (?m)^[ \t]*"((?:\\.|[^"\\\r\n])*)"[ \t]+"((?:\\.|[^"\\\r\n])*)"
+            """;
+        foreach (Match match in Regex.Matches(input, quotedPair, RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1)))
+        {
+            yield return new(match.Groups[1].Value.ToLowerInvariant(),
+                match.Groups[2].Value.Replace(@"\\", @"\").Replace("\\\"", "\""));
+        }
     }
 
     public static bool IsValidGamePath(string? path) =>
@@ -122,20 +152,18 @@ internal static class PluginInstaller
             Prepare(gamePath);
             return;
         }
+        if (File.Exists(Path.Combine(Path.GetDirectoryName(destination)!, "scs-telemetry.dll")))
+            throw new IOException("Se encontraron dos lectores. Conserva uno antes de reparar.");
         var coachAdded = EnsureCoach(Path.GetDirectoryName(destination)!);
-        using var replacement = AppResources.Open("rencloud-telemetry.dll");
-        var temporary = $"{destination}.{Guid.NewGuid():N}.tmp";
         try
         {
-            using (var output = new FileStream(temporary, FileMode.CreateNew)) replacement.CopyTo(output);
-            File.Move(temporary, destination, overwrite: true);
+            InstallVerified(destination, "rencloud-telemetry.dll", replace: true);
         }
         catch
         {
             if (coachAdded) File.Delete(coach);
             throw;
         }
-        finally { File.Delete(temporary); }
     }
 
     public static bool Prepare(string gamePath)
@@ -160,13 +188,10 @@ internal static class PluginInstaller
         if (compatibleFound) return EnsureCoach(directory);
 
         Directory.CreateDirectory(directory);
-        var temporary = Path.Combine(directory, $".ets2-presence-{Guid.NewGuid():N}.tmp");
         var installed = false;
         try
         {
-            using (var output = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write))
-                source.CopyTo(output);
-            File.Move(temporary, destination);
+            InstallVerified(destination, "rencloud-telemetry.dll", replace: false);
             installed = true;
             EnsureCoach(directory);
             return true;
@@ -176,15 +201,11 @@ internal static class PluginInstaller
             if (installed) File.Delete(destination);
             throw;
         }
-        finally
-        {
-            File.Delete(temporary);
-        }
     }
 
-    private static void VerifyOwned(string path, string resource)
+    internal static void VerifyOwned(string path, string resource, bool required = false)
     {
-        if (!File.Exists(path)) return;
+        if (!required && !File.Exists(path)) return;
         using var installed = File.OpenRead(path);
         using var embedded = AppResources.Open(resource);
         if (!SHA256.HashData(installed).AsSpan().SequenceEqual(SHA256.HashData(embedded)))
@@ -199,14 +220,34 @@ internal static class PluginInstaller
             VerifyOwned(target, CoachResource);
             return false;
         }
-        var temporary = Path.Combine(directory, $".ets2-coaches-{Guid.NewGuid():N}.tmp");
+        InstallVerified(target, CoachResource, replace: false);
+        return true;
+    }
+
+    private static void InstallVerified(string target, string resource, bool replace)
+    {
+        var temporary = $"{target}.{Guid.NewGuid():N}.tmp";
+        var previous = $"{target}.previous";
+        var activated = false;
         try
         {
             using (var output = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write))
-            using (var embedded = AppResources.Open(CoachResource))
+            using (var embedded = AppResources.Open(resource))
                 embedded.CopyTo(output);
-            File.Move(temporary, target);
-            return true;
+            VerifyOwned(temporary, resource, required: true);
+            if (replace) File.Replace(temporary, target, previous);
+            else File.Move(temporary, target);
+            activated = true;
+            VerifyOwned(target, resource, required: true);
+        }
+        catch
+        {
+            if (activated)
+            {
+                if (replace && File.Exists(previous)) File.Move(previous, target, overwrite: true);
+                else File.Delete(target);
+            }
+            throw;
         }
         finally { File.Delete(temporary); }
     }

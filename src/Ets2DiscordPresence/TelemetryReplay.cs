@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.Text.Json;
 using System.IO.Compression;
 
@@ -28,24 +29,15 @@ internal static class TelemetryReplay
     {
         cancellationToken.ThrowIfCancellationRequested();
         if (file.Length is 0 or > MaximumBytes) throw new InvalidDataException("Recording exceeds the allowed size.");
-        if (!compressed) return Parse(file, cancellationToken, progress);
+        if (!compressed) return Parse(file, file, cancellationToken, progress);
         using var gzip = new GZipStream(file, CompressionMode.Decompress, leaveOpen: true);
-        using var content = new MemoryStream();
-        var buffer = new byte[8192];
-        int count;
-        while ((count = gzip.Read(buffer)) != 0)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            if (content.Length + count > MaximumBytes) throw new InvalidDataException("Recording exceeds the allowed size.");
-            content.Write(buffer, 0, count);
-        }
-        if (content.Length == 0) throw new InvalidDataException("The recording is empty.");
-        return Parse(content, cancellationToken, progress);
+        return Parse(gzip, file, cancellationToken, progress);
     }
 
     public static RecordingMetadata? ReadHeader(string path)
     {
         using var file = File.OpenRead(path);
+        if (file.Length is 0 or > MaximumBytes) return null;
         using var stream = path.EndsWith(".gz", StringComparison.OrdinalIgnoreCase)
             ? (Stream)new GZipStream(file, CompressionMode.Decompress) : file;
         using var input = new StreamReader(stream);
@@ -59,25 +51,25 @@ internal static class TelemetryReplay
             ? parsed.RootElement.Deserialize<RecordingMetadata>() : null;
     }
 
-    private static RecordingRead Parse(Stream file, CancellationToken cancellationToken, IProgress<int>? progress)
+    private static RecordingRead Parse(Stream content, Stream file, CancellationToken cancellationToken, IProgress<int>? progress)
     {
-        file.Seek(-1, SeekOrigin.End);
-        var incompleteTail = file.ReadByte() != '\n';
-        file.Seek(0, SeekOrigin.Begin);
-        using var input = new StreamReader(file);
+        var input = new RecordingLines(content);
+        var firstLine = true;
         var frames = new List<RecordedFrame>();
         RecordingMetadata? metadata = null;
         var recoveredTail = false;
         var reported = -1;
-        while (input.ReadLine() is { } line)
+        while (input.Read(cancellationToken, out var line, out var terminated))
         {
-            cancellationToken.ThrowIfCancellationRequested();
+            if (firstLine && line.Span.StartsWith(new byte[] { 0xef, 0xbb, 0xbf }))
+                line = line[3..];
+            firstLine = false;
             if (progress is not null && frames.Count % 128 == 0)
             {
                 var percent = (int)Math.Min(99, file.Position * 100 / file.Length);
                 if (percent != reported) { reported = percent; progress.Report(percent); }
             }
-            if (string.IsNullOrWhiteSpace(line)) continue;
+            if (IsBlankLine(line.Span)) continue;
             RecordedFrame frame;
             try
             {
@@ -95,7 +87,7 @@ internal static class TelemetryReplay
                 if (!item.TryGetProperty("ElapsedMs", out _)) throw new InvalidDataException("Invalid frame.");
                 frame = item.Deserialize<RecordedFrame>() ?? throw new InvalidDataException("Invalid frame.");
             }
-            catch (JsonException) when (incompleteTail && input.EndOfStream && frames.Count > 0)
+            catch (JsonException) when (!terminated && frames.Count > 0)
             {
                 recoveredTail = true;
                 break;
@@ -110,8 +102,60 @@ internal static class TelemetryReplay
         return new RecordingRead(frames, recoveredTail, metadata);
     }
 
-    public static void WriteHeader(TextWriter writer) =>
-        writer.WriteLine(JsonSerializer.Serialize(new RecordingMetadata(1, DesktopServices.Version.ToString(3), DateTimeOffset.UtcNow)));
+    private static bool IsBlankLine(ReadOnlySpan<byte> line)
+    {
+        foreach (var value in line)
+            if (value is not ((byte)' ' or (byte)'\t' or (byte)'\r')) return false;
+        return true;
+    }
+
+    private sealed class RecordingLines(Stream input)
+    {
+        private const int MaximumLineBytes = 256 * 1024;
+        private readonly byte[] buffer = new byte[8192];
+        private readonly ArrayBufferWriter<byte> line = new(2048);
+        private int position;
+        private int filled;
+        private long total;
+
+        internal bool Read(CancellationToken cancellation, out ReadOnlyMemory<byte> result, out bool terminated)
+        {
+            line.Clear();
+            while (true)
+            {
+                cancellation.ThrowIfCancellationRequested();
+                if (position == filled)
+                {
+                    filled = input.Read(buffer);
+                    position = 0;
+                    total += filled;
+                    if (total > MaximumBytes) throw new InvalidDataException("Recording exceeds the allowed size.");
+                    if (filled == 0)
+                    {
+                        result = line.WrittenMemory;
+                        terminated = false;
+                        return !result.IsEmpty;
+                    }
+                }
+
+                var available = buffer.AsSpan(position, filled - position);
+                var end = available.IndexOf((byte)'\n');
+                var length = end < 0 ? available.Length : end;
+                if (line.WrittenCount + length > MaximumLineBytes)
+                    throw new InvalidDataException("Recording contains a line that exceeds the allowed size.");
+                line.Write(available[..length]);
+                position += length;
+                if (end < 0) continue;
+                position++;
+                result = line.WrittenMemory;
+                terminated = true;
+                return true;
+            }
+        }
+    }
+
+    public static void WriteHeader(TextWriter writer, DateTimeOffset? startedAt = null) =>
+        writer.WriteLine(JsonSerializer.Serialize(new RecordingMetadata(1, DesktopServices.Version.ToString(3), DateTimeOffset.UtcNow, startedAt)));
 
     internal static TelemetrySnapshot? Interpolate(IReadOnlyList<RecordedFrame> frames, int index, long elapsed)
     {
@@ -119,7 +163,7 @@ internal static class TelemetryReplay
         var current = frames[index];
         if (current.Trip is not { Paused: false } earlier || index + 1 >= frames.Count
             || frames[index + 1] is not { Trip: { Paused: false } to } next
-            || next.ElapsedMs - current.ElapsedMs is <= 0 or > 6000 || earlier.Signals?.Ferry != to.Signals?.Ferry
+            || next.ElapsedMs - current.ElapsedMs is <= 0 or > 6000 || JourneyIdentity.Transport(earlier.Signals, to.Signals) is not null
             || Math.Abs(to.X - earlier.X) + Math.Abs(to.Z - earlier.Z) > 4000)
             return current.Trip;
         var progress = Math.Clamp((double)(elapsed - current.ElapsedMs) / (next.ElapsedMs - current.ElapsedMs), 0, 1);
@@ -161,11 +205,11 @@ internal static class TelemetryReplay
         if (signals.RestMinutes > old.RestMinutes + 120 && Math.Abs(signals.Speed) < .25
             && previous is not null && (long)trip.GameMinutes - previous.GameMinutes >= 120 && signals.Ferry == old.Ferry)
             yield return "rest";
-        if (signals.Ferry != old.Ferry) yield return "ferry";
+        if (JourneyIdentity.Transport(old, signals) is { } transport && !trip.Paused) yield return transport;
         if (signals.FinishedAt != 0 && signals.Delivered != old.Delivered) yield return "delivery";
     }
 
-    public static void Save(string path, IEnumerable<RecordedFrame> frames, DateTimeOffset? startedAt = null)
+    public static void Save(string path, IEnumerable<RecordedFrame> frames, DateTimeOffset? startedAt = null, bool? compressed = null)
     {
         var samples = frames as IReadOnlyList<RecordedFrame> ?? frames.ToArray();
         if (samples.Count is 0 or > MaximumFrames) throw new InvalidDataException("Invalid recording length.");
@@ -183,7 +227,7 @@ internal static class TelemetryReplay
         try
         {
             using (var output = new FileStream(temporary, FileMode.CreateNew))
-            using (var writer = new StreamWriter(path.EndsWith(".gz", StringComparison.OrdinalIgnoreCase)
+            using (var writer = new StreamWriter((compressed ?? path.EndsWith(".gz", StringComparison.OrdinalIgnoreCase))
                 ? new GZipStream(output, CompressionLevel.Optimal) : output))
             {
                 writer.WriteLine(JsonSerializer.Serialize(metadata));
@@ -220,9 +264,12 @@ internal sealed class PresencePublication
     private PresenceText? last;
     private int previousGeneration;
 
+    public bool NeedsSending(PresenceText? presence, int generation) =>
+        presence != last || generation != previousGeneration;
+
     public bool ShouldSend(PresenceText? presence, int generation)
     {
-        if (presence == last && (presence is null || generation == previousGeneration)) return false;
+        if (!NeedsSending(presence, generation)) return false;
         last = presence;
         previousGeneration = generation;
         return true;

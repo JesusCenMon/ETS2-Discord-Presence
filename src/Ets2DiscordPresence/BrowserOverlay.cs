@@ -46,12 +46,16 @@ internal sealed class BrowserOverlay : IDisposable
         throw new SocketException((int)SocketError.AddressAlreadyInUse);
     }
 
-    public void Update(string route, string distance, AppOptions options)
+    public void Update(string route, string distance, AppOptions options,
+        int? progress = null, double? fuel = null, string? eta = null)
     {
         state = JsonSerializer.Serialize(new
         {
             route = options.ObsRoute ? route : "",
             distance = options.ObsDistance ? distance : "",
+            progress,
+            fuelPercent = fuel,
+            eta,
             scale = Math.Clamp(options.ObsSize, 75, 150) / 100d,
             font = Math.Clamp(options.ObsFont, 14, 42),
             opacity = Math.Clamp(options.ObsOpacity, 0, 100) / 100d,

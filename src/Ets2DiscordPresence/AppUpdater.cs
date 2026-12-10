@@ -29,6 +29,7 @@ internal static class AppUpdater
             response.EnsureSuccessStatusCode();
             var total = response.Content.Headers.ContentLength;
             ValidateSize(total ?? 0);
+            using var digest = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
             await using (var source = await response.Content.ReadAsStreamAsync(cancellation))
             await using (var output = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None, 81920, true))
             {
@@ -41,6 +42,7 @@ internal static class AppUpdater
                     if (read == 0) break;
                     written += read;
                     ValidateSize(written);
+                    digest.AppendData(buffer.AsSpan(0, read));
                     await output.WriteAsync(buffer.AsMemory(0, read), cancellation);
                     if (progress is not null && Environment.TickCount64 - reportedAt >= 100)
                     {
@@ -48,8 +50,12 @@ internal static class AppUpdater
                         reportedAt = Environment.TickCount64;
                     }
                 }
+                if (total.HasValue && written != total.Value)
+                    throw new InvalidDataException("The downloaded file did not match the expected length.");
             }
-            VerifyFile(temporary, update.Sha256);
+            if (!Convert.ToHexString(digest.GetHashAndReset()).Equals(update.Sha256, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidDataException("The downloaded file did not match the release digest.");
+            cancellation.ThrowIfCancellationRequested();
             File.Move(temporary, pending, overwrite: true);
         }
         finally { File.Delete(temporary); }
@@ -94,7 +100,14 @@ internal static class AppUpdater
             }
             catch (ArgumentException) { }
 
-            if (action == "update") VerifyFile(payload, expected);
+            if (action == "update")
+            {
+                phase = "verify";
+                VerifyFile(payload, expected);
+                RunPreflight(payload);
+                VerifyFile(payload, expected);
+                phase = "swap";
+            }
             var legacy = action == "rollback" && ReadVersion(payload) is { } version && version < new Version(0, 7, 2);
             File.Copy(payload, swap, overwrite: true);
             File.Copy(executable, backup, overwrite: false);
@@ -141,6 +154,19 @@ internal static class AppUpdater
             if (!replaced && backupCreated) TryDelete(backup);
         }
         return true;
+    }
+
+    internal static void RunPreflight(string payload)
+    {
+        var launch = new ProcessStartInfo(payload) { UseShellExecute = false, CreateNoWindow = true };
+        launch.ArgumentList.Add("--self-test");
+        using var process = Process.Start(launch) ?? throw new IOException("Could not start the update preflight.");
+        if (!process.WaitForExit(20_000))
+        {
+            process.Kill();
+            throw new IOException("The update preflight timed out.");
+        }
+        if (process.ExitCode != 0) throw new InvalidDataException("The update did not pass its self-test.");
     }
 
     private static string ReadyEvent(string token) => $@"Local\ETS2DiscordPresence.Update.{token}";

@@ -8,6 +8,56 @@ namespace Ets2DiscordPresence.Tests;
 public sealed class WebUiAndThemeTests
 {
     [Fact]
+    public async Task ThemeDownloadRejectsWrongMediaTypesCorruptFilesAndOversizedResponses()
+    {
+        static HttpResponseMessage Image(byte[] bytes, string type = "image/jpeg") => new(HttpStatusCode.OK)
+        {
+            Content = new ByteArrayContent(bytes)
+            {
+                Headers = { ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue(type) }
+            }
+        };
+
+        var jpeg = ThemeCatalog.ReadEmbeddedDefault();
+        using var valid = Image(jpeg);
+        Assert.Equal(jpeg, await ThemeCatalog.ReadResponseArtworkAsync(valid, CancellationToken.None));
+        using var corrupt = Image(jpeg[..^2]);
+        Assert.Null(await ThemeCatalog.ReadResponseArtworkAsync(corrupt, CancellationToken.None));
+        using var wrongType = Image(jpeg, "text/html");
+        Assert.Null(await ThemeCatalog.ReadResponseArtworkAsync(wrongType, CancellationToken.None));
+        using var oversized = Image(new byte[6 * 1024 * 1024 + 1]);
+        Assert.Null(await ThemeCatalog.ReadResponseArtworkAsync(oversized, CancellationToken.None));
+        using var notFound = new HttpResponseMessage(HttpStatusCode.NotFound);
+        Assert.Null(await ThemeCatalog.ReadResponseArtworkAsync(notFound, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task ReadingThemeArtworkUsesOnlyBundledOrPreviouslyCachedFiles()
+    {
+        var temp = Directory.CreateTempSubdirectory("ets2-theme-test-");
+        try
+        {
+            var (uncached, _) = await ThemeCatalog.GetArtworkAsync("iberia", temp.FullName);
+            Assert.Equal(ThemeCatalog.ReadEmbeddedDefault(), uncached);
+            Assert.Empty(temp.EnumerateFiles());
+
+            var path = Path.Combine(temp.FullName, "iberia.jpg");
+            await File.WriteAllBytesAsync(path, new byte[3000]);
+            Assert.False(ThemeCatalog.IsArtworkCached("iberia", temp.FullName));
+            var cacheEntry = ThemeCatalog.ReadEmbeddedDefault().ToArray();
+            cacheEntry[5] ^= 1;
+            await File.WriteAllBytesAsync(path, cacheEntry);
+            Assert.True(ThemeCatalog.IsArtworkCached("iberia", temp.FullName));
+            var (cached, _) = await ThemeCatalog.GetArtworkAsync("iberia", temp.FullName);
+            Assert.Equal(cacheEntry, cached);
+        }
+        finally
+        {
+            temp.Delete(recursive: true);
+        }
+    }
+
+    [Fact]
     public async Task ThemeCatalogHasAllOfficialDlcCoversAndOfflineNordicDefault()
     {
         Assert.Equal("nordic", ThemeCatalog.DefaultThemeId);

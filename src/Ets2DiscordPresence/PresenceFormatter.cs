@@ -175,7 +175,10 @@ internal static class PresenceFormatter
         ["progress"] = "progress", ["progreso"] = "progress",
         ["truck"] = "truck", ["camión"] = "truck", ["camion"] = "truck",
         ["speed"] = "speed", ["velocidad"] = "speed",
-        ["fuel"] = "fuel", ["combustible"] = "fuel"
+        ["fuel"] = "fuel", ["combustible"] = "fuel",
+        ["origin_company"] = "origin_company", ["empresa_origen"] = "origin_company",
+        ["destination_company"] = "destination_company", ["empresa_destino"] = "destination_company",
+        ["trailer_type"] = "trailer_type", ["tipo_remolque"] = "trailer_type"
     };
 
     private static readonly Regex TagPattern = new(@"\{([a-zA-ZáéíóúñÁÉÍÓÚÑ0-9_]+)\}", RegexOptions.Compiled);
@@ -284,7 +287,10 @@ internal static class PresenceFormatter
             ["progress"] = progress,
             ["truck"] = truck,
             ["speed"] = speed,
-            ["fuel"] = fuel
+            ["fuel"] = fuel,
+            ["origin_company"] = !stream && settings.ShowRoute && data.OnJob ? data.Signals?.OriginCompany ?? "" : "",
+            ["destination_company"] = !stream && settings.ShowRoute && data.OnJob ? data.Signals?.DestinationCompany ?? "" : "",
+            ["trailer_type"] = !stream && settings.ShowCargo && data.OnJob ? data.Signals?.TrailerType ?? "" : ""
         };
     }
 
@@ -429,6 +435,27 @@ internal static class PresenceFormatter
             variables.TryGetValue(match.Groups[1].Value, out var value)
                 ? string.IsNullOrWhiteSpace(value) ? match.Groups[2].Value : value : "").Trim();
         return result.Length < 2 ? null : result;
+    }
+
+    internal static PresenceText DescribePhase(PresenceText presence, TelemetrySnapshot? trip, string? manoeuvre, AppSettings settings)
+    {
+        if (trip is null || trip.Paused || settings.Features.DiscordMode is "private" or "stream" ||
+            !settings.Features.Automation.DescribeActivity || settings.Features.UseCustomTemplates) return presence;
+        var phase = (manoeuvre, trip is { OnJob: true, Coach: false, Signals.Loaded: false }, settings.DiscordLanguage == "en") switch
+        {
+            ("fuel", _, true) => "Refueling",
+            ("fuel", _, false) => "Repostando",
+            ("ferry", _, true) => "Taking a ferry",
+            ("ferry", _, false) => "Viajando en ferry",
+            ("train", _, true) => "Taking a train",
+            ("train", _, false) => "Viajando en tren",
+            ("rest", _, true) => "Resting",
+            ("rest", _, false) => "Descansando",
+            (_, true, true) => "Heading to pickup",
+            (_, true, false) => "Rumbo a la recogida",
+            _ => null
+        };
+        return phase is null ? presence : presence with { Details = phase, State = presence.Details };
     }
 
     internal static string Limit(string text)

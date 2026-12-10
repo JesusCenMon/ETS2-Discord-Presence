@@ -5,6 +5,7 @@ using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Threading.Channels;
 
 namespace Ets2DiscordPresence;
 
@@ -21,10 +22,17 @@ internal sealed class UiServer : IDisposable
     private readonly TcpListener listener;
     private readonly string token;
     private readonly CancellationTokenSource stop = new();
-    private readonly ConcurrentDictionary<Guid, StreamWriter> sseClients = new();
+    private const int MaxBodyBytes = 2 * 1024 * 1024;
+    private static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan WriteTimeout = TimeSpan.FromSeconds(5);
+    private static readonly byte[] Ping = ": ping\n\n"u8.ToArray();
+    private readonly ConcurrentDictionary<Guid, Channel<byte[]>> sseClients = new();
+    private readonly SemaphoreSlim connections = new(64, 64);
+    private readonly object broadcastLock = new();
+    private string? lastBroadcastState;
     private readonly Func<string> getStateJson;
     private readonly Func<string, string, string, Task<HttpResponseData>> handleRequest;
-    private readonly string indexHtml;
+    private readonly byte[] indexHtml;
     private readonly byte[] stylesBytes;
     private readonly byte[] appJsBytes;
     private volatile bool disposed;
@@ -43,16 +51,15 @@ internal sealed class UiServer : IDisposable
         this.getStateJson = getStateJson;
         this.handleRequest = handleRequest;
         token = Convert.ToHexString(RandomNumberGenerator.GetBytes(24)).ToLowerInvariant();
-        indexHtml = Encoding.UTF8.GetString(indexRaw ?? ReadEmbedded("ets2.ui.index.html"))
-            .Replace("__ETS2_TOKEN__", token, StringComparison.Ordinal);
+        indexHtml = Encoding.UTF8.GetBytes(Encoding.UTF8.GetString(indexRaw ?? ReadEmbedded("ets2.ui.index.html"))
+            .Replace("__ETS2_TOKEN__", token, StringComparison.Ordinal));
         stylesBytes = stylesRaw ?? ReadEmbedded("ets2.ui.styles.css");
         appJsBytes = appJsRaw ?? ReadEmbedded("ets2.ui.app.js");
 
         listener = new TcpListener(IPAddress.Loopback, 0) { ExclusiveAddressUse = true };
         listener.Start(32);
         Port = ((IPEndPoint)listener.LocalEndpoint).Port;
-        _ = Task.Run(() => AcceptLoopAsync(stop.Token));
-        _ = Task.Run(() => KeepaliveLoopAsync(stop.Token));
+        _ = AcceptLoopAsync(stop.Token);
     }
 
     private static byte[] ReadEmbedded(string name)
@@ -72,52 +79,18 @@ internal sealed class UiServer : IDisposable
     public void BroadcastState()
     {
         if (disposed || sseClients.IsEmpty) return;
-        var payload = $"data: {getStateJson()}\n\n";
-        foreach (var (id, writer) in sseClients)
+        lock (broadcastLock)
         {
-            try
-            {
-                lock (writer)
-                {
-                    writer.Write(payload);
-                    writer.Flush();
-                }
-            }
-            catch
-            {
-                if (sseClients.TryRemove(id, out var removed))
-                    try { removed.Dispose(); } catch { }
-            }
+            var state = getStateJson();
+            if (string.Equals(state, lastBroadcastState, StringComparison.Ordinal)) return;
+            lastBroadcastState = state;
+            var payload = EncodeEvent(state);
+            foreach (var channel in sseClients.Values)
+                if (channel.Writer.TryWrite(payload)) EngineMetrics.StateBytes.Add(payload.Length);
         }
     }
 
-    private async Task KeepaliveLoopAsync(CancellationToken cancellation)
-    {
-        try
-        {
-            while (!cancellation.IsCancellationRequested)
-            {
-                await Task.Delay(15_000, cancellation).ConfigureAwait(false);
-                foreach (var (id, writer) in sseClients)
-                {
-                    try
-                    {
-                        lock (writer)
-                        {
-                            writer.Write(": ping\n\n");
-                            writer.Flush();
-                        }
-                    }
-                    catch
-                    {
-                        if (sseClients.TryRemove(id, out var removed))
-                            try { removed.Dispose(); } catch { }
-                    }
-                }
-            }
-        }
-        catch (OperationCanceledException) { }
-    }
+    private static byte[] EncodeEvent(string state) => Encoding.UTF8.GetBytes($"data: {state}\n\n");
 
     private async Task AcceptLoopAsync(CancellationToken cancellation)
     {
@@ -126,7 +99,10 @@ internal sealed class UiServer : IDisposable
             while (!cancellation.IsCancellationRequested)
             {
                 var client = await listener.AcceptTcpClientAsync(cancellation).ConfigureAwait(false);
-                _ = Task.Run(() => HandleClientAsync(client, cancellation), cancellation);
+                if (connections.Wait(0))
+                    _ = Task.Run(() => HandleClientAsync(client, cancellation));
+                else
+                    client.Dispose();
             }
         }
         catch (Exception ex) when (ex is OperationCanceledException or SocketException or ObjectDisposedException) { }
@@ -138,7 +114,19 @@ internal sealed class UiServer : IDisposable
         {
             using var _ = client;
             using var stream = client.GetStream();
-            var (method, rawTarget, headers, body) = await ReadHttpRequestAsync(stream, cancellation).ConfigureAwait(false);
+            (string? method, string? rawTarget, Dictionary<string, string> headers, string body) request;
+            using (var readTimeout = CancellationTokenSource.CreateLinkedTokenSource(cancellation))
+            {
+                readTimeout.CancelAfter(RequestTimeout);
+                try { request = await ReadHttpRequestAsync(stream, readTimeout.Token).ConfigureAwait(false); }
+                catch (InvalidDataException)
+                {
+                    await WriteResponseAsync(stream, new(400, "text/plain; charset=utf-8", "invalid request"u8.ToArray()),
+                        cancellation).ConfigureAwait(false);
+                    return;
+                }
+            }
+            var (method, rawTarget, headers, body) = request;
             if (method is null || rawTarget is null) return;
 
             var qIndex = rawTarget.IndexOf('?');
@@ -148,7 +136,7 @@ internal sealed class UiServer : IDisposable
             if (method == "GET" && (path == "/" || path == "/index.html"))
             {
                 await WriteResponseAsync(stream, new(200, "text/html; charset=utf-8",
-                    Encoding.UTF8.GetBytes(indexHtml),
+                    indexHtml,
                     new Dictionary<string, string> { ["Cache-Control"] = "no-store" }), cancellation).ConfigureAwait(false);
                 return;
             }
@@ -174,7 +162,7 @@ internal sealed class UiServer : IDisposable
 
             if (method == "GET" && path == "/api/events")
             {
-                await ServeSseAsync(client, stream, cancellation).ConfigureAwait(false);
+                await ServeSseAsync(stream, cancellation).ConfigureAwait(false);
                 return;
             }
 
@@ -190,43 +178,69 @@ internal sealed class UiServer : IDisposable
             await WriteResponseAsync(stream, response, cancellation).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is IOException or SocketException or OperationCanceledException or ObjectDisposedException) { }
+        finally { connections.Release(); }
     }
 
-    private async Task ServeSseAsync(TcpClient client, NetworkStream stream, CancellationToken cancellation)
+    private async Task ServeSseAsync(NetworkStream stream, CancellationToken cancellation)
     {
         var head = "HTTP/1.1 200 OK\r\n"
             + "Content-Type: text/event-stream; charset=utf-8\r\n"
             + "Cache-Control: no-cache\r\n"
             + "Connection: keep-alive\r\n\r\n";
-        await stream.WriteAsync(Encoding.ASCII.GetBytes(head), cancellation).ConfigureAwait(false);
-        var writer = new StreamWriter(stream, new UTF8Encoding(false), leaveOpen: true);
+        await WriteWithTimeoutAsync(stream, Encoding.ASCII.GetBytes(head), cancellation).ConfigureAwait(false);
+        var channel = Channel.CreateBounded<byte[]>(new BoundedChannelOptions(1)
+        {
+            SingleReader = true,
+            FullMode = BoundedChannelFullMode.DropOldest
+        });
         var id = Guid.NewGuid();
-        sseClients[id] = writer;
+        lock (broadcastLock)
+        {
+            channel.Writer.TryWrite(EncodeEvent(getStateJson()));
+            sseClients[id] = channel;
+            lastBroadcastState = null;
+        }
+
+        using var connection = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
+        var disconnected = ObserveDisconnectAsync(stream, connection);
+        EngineMetrics.ActiveEventStreams.Add(1);
         try
         {
-            var initial = $"data: {getStateJson()}\n\n";
-            lock (writer)
+            while (!connection.IsCancellationRequested)
             {
-                writer.Write(initial);
-                writer.Flush();
-            }
-            var probe = new byte[1];
-            while (!cancellation.IsCancellationRequested && client.Connected)
-            {
-                var readTask = stream.ReadAsync(probe, cancellation).AsTask();
-                var delayTask = Task.Delay(30_000, cancellation);
-                var finished = await Task.WhenAny(readTask, delayTask).ConfigureAwait(false);
-                if (finished == readTask)
+                byte[] payload;
+                using (var nextEvent = CancellationTokenSource.CreateLinkedTokenSource(connection.Token))
                 {
-                    if (await readTask.ConfigureAwait(false) == 0) break;
+                    nextEvent.CancelAfter(TimeSpan.FromSeconds(15));
+                    try { payload = await channel.Reader.ReadAsync(nextEvent.Token).ConfigureAwait(false); }
+                    catch (OperationCanceledException) when (!connection.IsCancellationRequested) { payload = Ping; }
+                    catch (ChannelClosedException) { break; }
                 }
+                await WriteWithTimeoutAsync(stream, payload, connection.Token).ConfigureAwait(false);
             }
         }
         finally
         {
-            if (sseClients.TryRemove(id, out var removed))
-                try { removed.Dispose(); } catch { }
+            EngineMetrics.ActiveEventStreams.Add(-1);
+            sseClients.TryRemove(id, out _);
+            channel.Writer.TryComplete();
+            connection.Cancel();
+            await disconnected.ConfigureAwait(false);
         }
+    }
+
+    private static async Task ObserveDisconnectAsync(NetworkStream stream, CancellationTokenSource connection)
+    {
+        try { await stream.ReadAsync(new byte[1], connection.Token).ConfigureAwait(false); }
+        catch (Exception ex) when (ex is IOException or SocketException or OperationCanceledException or ObjectDisposedException) { }
+        finally { connection.Cancel(); }
+    }
+
+    private static async Task WriteWithTimeoutAsync(NetworkStream stream, byte[] data, CancellationToken cancellation)
+    {
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
+        deadline.CancelAfter(WriteTimeout);
+        await stream.WriteAsync(data, deadline.Token).ConfigureAwait(false);
     }
 
     internal bool IsAuthorized(IReadOnlyDictionary<string, string> headers, string query)
@@ -277,7 +291,7 @@ internal sealed class UiServer : IDisposable
         var target = parts[1];
 
         var headers = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        var contentLength = 0;
+        int? declaredLength = null;
         for (var i = 1; i < lines.Length; i++)
         {
             var colon = lines[i].IndexOf(':');
@@ -285,10 +299,17 @@ internal sealed class UiServer : IDisposable
             var name = lines[i][..colon].Trim().ToLowerInvariant();
             var value = lines[i][(colon + 1)..].Trim();
             headers[name] = value;
-            if (name == "content-length" && int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var len))
-                contentLength = Math.Clamp(len, 0, 2 * 1024 * 1024);
+            if (name == "transfer-encoding")
+                throw new InvalidDataException("Unsupported transfer encoding");
+            if (name != "content-length") continue;
+            if (declaredLength.HasValue ||
+                !int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var length) ||
+                length > MaxBodyBytes)
+                throw new InvalidDataException("Invalid content length");
+            declaredLength = length;
         }
 
+        var contentLength = declaredLength ?? 0;
         if (contentLength == 0) return (method, target, headers, "");
         var bodyOffset = headerEnd + 4;
         var bodyBytes = new byte[contentLength];
@@ -297,7 +318,7 @@ internal sealed class UiServer : IDisposable
         while (already < contentLength)
         {
             var read = await stream.ReadAsync(bodyBytes.AsMemory(already, contentLength - already), cancellation).ConfigureAwait(false);
-            if (read == 0) break;
+            if (read == 0) throw new InvalidDataException("Incomplete request body");
             already += read;
         }
         return (method, target, headers, Encoding.UTF8.GetString(bodyBytes, 0, already));
@@ -320,6 +341,9 @@ internal sealed class UiServer : IDisposable
             200 => "200 OK",
             400 => "400 Bad Request",
             401 => "401 Unauthorized",
+            403 => "403 Forbidden",
+            409 => "409 Conflict",
+            502 => "502 Bad Gateway",
             404 => "404 Not Found",
             405 => "405 Method Not Allowed",
             _ => "500 Internal Server Error"
@@ -337,9 +361,9 @@ internal sealed class UiServer : IDisposable
         }
         sb.Append("\r\n");
         var headBytes = Encoding.ASCII.GetBytes(sb.ToString());
-        await stream.WriteAsync(headBytes, cancellation).ConfigureAwait(false);
+        await WriteWithTimeoutAsync(stream, headBytes, cancellation).ConfigureAwait(false);
         if (resp.Body.Length > 0)
-            await stream.WriteAsync(resp.Body, cancellation).ConfigureAwait(false);
+            await WriteWithTimeoutAsync(stream, resp.Body, cancellation).ConfigureAwait(false);
     }
 
     public void Dispose()
@@ -347,8 +371,7 @@ internal sealed class UiServer : IDisposable
         if (disposed) return;
         disposed = true;
         stop.Cancel();
-        foreach (var (_, writer) in sseClients)
-            try { writer.Dispose(); } catch { }
+        foreach (var channel in sseClients.Values) channel.Writer.TryComplete();
         sseClients.Clear();
         try { listener.Stop(); } catch { }
         stop.Dispose();

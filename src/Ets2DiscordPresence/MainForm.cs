@@ -74,6 +74,7 @@ internal sealed partial class MainForm : Form
     private TelemetrySnapshot? liveSnapshot;
     private bool gameRunning;
     private DateTime? sessionStarted;
+    private readonly DrivingActivity drivingActivity = new();
     private DateTime? activityStarted;
     private string? activityKey;
     private string? readerError;
@@ -115,6 +116,9 @@ internal sealed partial class MainForm : Form
     private DateTimeOffset? privateUntil;
     private bool privateForSession;
     private DateTimeOffset? pauseUntil;
+    private bool pauseUntilNextJob;
+    private string? pauseJob;
+    private bool PublishingPaused(DateTimeOffset utc) => pauseUntilNextJob || pauseUntil > utc;
     private DateTimeOffset? demoUntil;
     private string demoScenario = "job";
     private bool replayOpen;
@@ -145,10 +149,10 @@ internal sealed partial class MainForm : Form
     private string L(string es, string en) => English ? en : es;
     internal static DateTime StartOfWeek(DateTime date) => date.Date.AddDays(-((int)date.DayOfWeek + 6) % 7);
 
-    public MainForm(bool startMinimized = false)
+    public MainForm(bool startMinimized = false, Action? confirmStartup = null, bool localControl = true)
     {
         this.startMinimized = startMinimized;
-        journal = new TripJournal(LocalData.JournalPath(preferences.DriverProfile));
+        journal = new TripJournal(LocalData.JournalPath(preferences.DriverProfile), backgroundSaves: true);
         Text = "ETS2 Discord Presence";
         ClientSize = new Size(1180, 780);
         MinimumSize = new Size(920, 620);
@@ -197,7 +201,7 @@ internal sealed partial class MainForm : Form
         };
 
         RememberWindow(this, "main");
-        Shown += async (_, _) => await InitializeAsync();
+        Shown += async (_, _) => await InitializeAsync(confirmStartup, localControl);
         FormClosing += (_, args) =>
         {
             if (!allowRealExit && args.CloseReason == CloseReason.UserClosing && preferences.Features.CloseToTray)
@@ -209,7 +213,7 @@ internal sealed partial class MainForm : Form
         FormClosed += (_, _) => ShutdownResources();
     }
 
-    private async Task InitializeAsync()
+    private async Task InitializeAsync(Action? confirmStartup, bool localControl)
     {
         ApplyDarkTitlebar();
         try
@@ -225,6 +229,7 @@ internal sealed partial class MainForm : Form
         }
 
         StartBackendServices();
+        if (localControl) StartLocalEngine();
         RefreshPresence();
 
         try
@@ -256,6 +261,8 @@ internal sealed partial class MainForm : Form
                     BeginInvoke(() => webView.Reload());
             };
 
+            if (confirmStartup is not null)
+                core.NavigationCompleted += (_, result) => { if (result.IsSuccess) confirmStartup(); };
             webReady = true;
             webView.Source = new Uri(uiServer.Url);
             if (startMinimized) HideToTray();
@@ -320,20 +327,25 @@ internal sealed partial class MainForm : Form
         {
             retentionChecked = true;
             var retention = preferences.RetentionDays;
+            var automation = preferences.Features.Automation;
             var active = recordingPath;
             _ = Task.Run(() =>
             {
-                try { LocalData.PruneRecordings(retention, active); }
+                try { LocalData.PruneRecordings(retention, active, automation); }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException) { }
             });
         }
         _ = RefreshUpdateAsync();
     }
 
+    private readonly TelemetryReader telemetryReader = new();
+    private int? gameProcessId;
+
     private void ShutdownResources()
     {
         lifetime.Cancel();
         timer.Dispose();
+        telemetryReader.Dispose();
         presenceTimer.Dispose();
         photoWatcher?.Dispose();
         try { discord.ClearPresence(); } catch { }
@@ -346,9 +358,9 @@ internal sealed partial class MainForm : Form
         if (closingDrive?.JourneyType == "coach" && recordedJob?.StartsWith("coach|", StringComparison.Ordinal) == true
             && recordingPath is { } closingPath && recordingFrames > 0)
             journal.AttachRecording(closingDrive.Id, Path.GetFileName(closingPath));
+        FinishRecording();
         journal.Flush();
         overlay?.Dispose();
-        FinishRecording();
         uiServer?.Dispose();
         previewClient.Dispose();
         appIcon.Dispose();
@@ -421,7 +433,7 @@ internal sealed partial class MainForm : Form
 
     private void UpdateTrayMenuLabels()
     {
-        var paused = !preferences.Sharing || pauseUntil > DateTimeOffset.UtcNow || privateForSession || privateUntil > DateTimeOffset.UtcNow;
+        var paused = !preferences.Sharing || PublishingPaused(DateTimeOffset.UtcNow) || privateForSession || privateUntil > DateTimeOffset.UtcNow;
         trayHeader.Text = "ETS2: " + CurrentGamePhaseLabel();
         trayDiscordHeader.Text = "Discord: " + CurrentDiscordStatusLabel();
         trayOpen.Text = L("Abrir ETS2 Discord Presence", "Open ETS2 Discord Presence");
@@ -453,7 +465,7 @@ internal sealed partial class MainForm : Form
     private string CurrentDiscordStatusLabel()
     {
         if (preferences.Features.DiscordMode == "private") return L("Discreto", "Discreet");
-        if (pauseUntil > DateTimeOffset.UtcNow) return L("Pausado", "Paused");
+        if (PublishingPaused(DateTimeOffset.UtcNow)) return L("Pausado", "Paused");
         if (!preferences.Sharing || privateForSession || privateUntil > DateTimeOffset.UtcNow) return L("Oculto", "Hidden");
         if (!discordReady) return discordWasReady ? L("Reconectando…", "Reconnecting…") : L("Abre Discord de escritorio", "Open Discord desktop");
         if (lastSent is null) return L("En espera", "Standby");
@@ -463,6 +475,7 @@ internal sealed partial class MainForm : Form
     private void PauseForMinutes(int minutes)
     {
         demoUntil = null;
+        pauseUntilNextJob = false;
         pauseUntil = DateTimeOffset.UtcNow.AddMinutes(Math.Clamp(minutes, 1, 240));
         publishImmediately = true;
         RefreshPresence();
@@ -471,6 +484,7 @@ internal sealed partial class MainForm : Form
     private void ResumeSharing()
     {
         pauseUntil = null;
+        pauseUntilNextJob = false;
         privateForSession = false;
         privateUntil = null;
         if (!preferences.Sharing)
@@ -516,7 +530,7 @@ internal sealed partial class MainForm : Form
 
     private void ToggleSharing()
     {
-        if (pauseUntil > DateTimeOffset.UtcNow || privateForSession || privateUntil > DateTimeOffset.UtcNow)
+        if (PublishingPaused(DateTimeOffset.UtcNow) || privateForSession || privateUntil > DateTimeOffset.UtcNow)
         {
             ResumeSharing();
             return;
@@ -533,11 +547,30 @@ internal sealed partial class MainForm : Form
 
     private void RefreshPresence()
     {
+        using var measurement = EngineMetrics.Measure(EngineMetrics.PollTime);
         var now = Environment.TickCount64;
+        journal.PollSave(now);
         var utcNow = DateTimeOffset.UtcNow;
         var ready = discordReady;
-        var running = IsGameRunning();
+        var observedProcess = FindGameProcessId();
+        var running = observedProcess.HasValue;
+        if (observedProcess != gameProcessId)
+        {
+            gameProcessId = observedProcess;
+            telemetryReader.Reset();
+            rollingRecording.Clear();
+            drivingActivity.Reset();
+            journal.Observe(null, utcNow, now);
+            if (gameProcessId.HasValue && recordingAuto) FinishRecording();
+            ResetLocation(false);
+            sessionStarted = null;
+            activityStarted = null;
+            activityKey = null;
+            lastGoodTelemetryAt = 0;
+            privateForSession = false;
+        }
         gameRunning = running;
+        TrackSessionProcess(observedProcess, utcNow, now);
         if (running) WatchGamePhotos();
         if (running) sessionStarted ??= DateTime.UtcNow;
         else { sessionStarted = null; privateForSession = false; }
@@ -558,14 +591,22 @@ internal sealed partial class MainForm : Form
         string? readError = null;
         if (running && !preferences.ReaderDisabled)
         {
-            TelemetryReader.TryRead(out telemetry, out readError, out var detectedRevision);
+            telemetryReader.TryRead(out telemetry, out readError, out var detectedRevision);
             if (detectedRevision.HasValue) lastRevision = detectedRevision;
         }
-        else lastRevision = null;
+        else
+        {
+            telemetryReader.Reset();
+            lastRevision = null;
+        }
         readerError = readError;
 
         var frozen = telemetry is not null && !IsFresh(telemetry, now);
-        if (frozen) telemetry = null;
+        if (frozen)
+        {
+            telemetryReader.Reset();
+            telemetry = null;
+        }
         if (!running || frozen || telemetry is null && now - lastGoodTelemetryAt > 4500) ResetLocation(running);
         if (telemetry is not null)
         {
@@ -574,15 +615,34 @@ internal sealed partial class MainForm : Form
         }
 
         liveSnapshot = telemetry;
+        var manoeuvre = drivingActivity.Observe(telemetry, now);
         var gameScreen = DetectGameScreen(running, telemetry, now);
         var nearby = telemetry is null ? null : TrackCity(cities.FindNearby(telemetry.X, telemetry.Z));
-        if (telemetry is not null) TrackCountry(cities.FindCountry(telemetry.X, telemetry.Z), now);
+        var priorCountry = currentCountry;
+        if (telemetry is not null && !telemetry.Paused) TrackCountry(cities.FindCountry(telemetry.X, telemetry.Z), now);
+        var boundary = priorCountry is not null && priorCountry != currentCountry && countrySamples >= 3 ? currentCountry : null;
 
-        var ending = journal.Observe(telemetry?.Coach == true ? null : telemetry, utcNow, now, countrySamples >= 3 ? currentCountry : null);
-        var sessionEnding = journal.ObserveDrive(telemetry, utcNow, now, preferences.Features.JournalFreeDrive, running);
+        var options = preferences.Features.Automation;
+        var previousRemaining = lastRemaining;
         UpdateLiveNotices(telemetry, ready);
-        UpdateRecording(telemetry, ending ?? (sessionEnding?.JourneyType == "coach" ? sessionEnding : null), now);
+        var routeAdjustment = routeRecalculated && previousRemaining.HasValue && telemetry?.RemainingKm is { } changed
+            ? changed - previousRemaining : null;
+        var ending = journal.Observe(!options.LogJourneys || telemetry?.Coach == true ? null : telemetry, utcNow, now,
+            countrySamples >= 3 ? currentCountry : null, routeAdjustment, options.KeepJournalLocations);
+        var sessionEnding = journal.ObserveDrive(options.LogJourneys ? telemetry : null, utcNow, now,
+            preferences.Features.JournalFreeDrive, running && options.LogJourneys, options.KeepJournalLocations);
 
+        if (pauseUntilNextJob && JourneyIdentity.Freight(telemetry) is { } next && next != pauseJob)
+        {
+            pauseUntilNextJob = false;
+            publishImmediately = true;
+        }
+        UpdateRecording(telemetry, ending ?? (sessionEnding?.JourneyType == "coach" ? sessionEnding : null), now, boundary);
+        if (!running || replayOpen || preferences.ReaderDisabled) rollingRecording.Clear();
+        else rollingRecording.Observe(telemetry, now, Math.Max(options.BufferSeconds, options.RecordingLeadSeconds),
+            routeRecalculated ? "route_changed" : boundary is not null ? $"border:{boundary}" : null);
+
+        sessionReport?.Observe(telemetry, ending ?? sessionEnding, now);
         if (ending is not null) completedTrip = ending;
         else if (telemetry?.OnJob == true) completedTrip = null;
 
@@ -601,15 +661,18 @@ internal sealed partial class MainForm : Form
 
         var displayedCity = demoActive ? (demoScenario switch { "roam" => "Madrid", "coach" => "Chambéry", _ => "Drammen" }) : nearby;
         var country = demoActive ? (demoScenario switch { "roam" => "ES", "coach" => "FR", _ => "NO" }) : currentCountry;
-        var presenceSettings = PresencePrivacy.Apply(preferences, trip?.OnJob, privateDestination);
-        var pauseActive = pauseUntil > utcNow;
+        var presenceSettings = PresencePrivacy.Apply(options.ApplyDiscordRule(preferences, trip), trip?.OnJob, privateDestination);
+        var pauseActive = PublishingPaused(utcNow);
         var sharing = preferences.Sharing && !privateForSession && !(privateUntil > utcNow) && !pauseActive;
         var discordEnglish = presenceSettings.DiscordLanguage == "en";
         var coachArtwork = trip?.Coach == true || (!simulated && trip is null && gameScreen.HasValue && lastVehicleWasCoach);
 
+        var freshDetails = simulated || telemetry is not null && now - lastFrameAt <= 6000;
+        var publicTrip = trip is not null && !freshDetails
+            ? trip with { RouteDistanceMeters = 0, RouteSeconds = 0, Signals = null } : trip;
         var presence = !simulated && gameScreen is { } screen
             ? new PresenceText(PresenceFormatter.ScreenTitle(screen, coachArtwork, discordEnglish), DiscordIdentity.ActivityName)
-            : trip is null ? null : PresenceFormatter.Format(trip, preferences.Features.DiscordMode == "stream" ? null : displayedCity, presenceSettings, country);
+            : publicTrip is null ? null : PresenceFormatter.Format(publicTrip, preferences.Features.DiscordMode == "stream" ? null : displayedCity, presenceSettings, country);
 
         UpdateActivity(telemetry);
         if (presence is not null)
@@ -619,24 +682,39 @@ internal sealed partial class MainForm : Form
             presence = presence with
             {
                 Details = demoActive ? "Demo · " + presence.Details : presence.Details,
-                Started = canTimer ? (demoActive ? DateTime.UtcNow.AddMinutes(-4) : preferences.Features.SessionTimer ? sessionStarted : activityStarted) : null,
+                Started = canTimer ? (demoActive ? demoUntil?.UtcDateTime.AddMinutes(-5) : preferences.Features.SessionTimer ? sessionStarted : activityStarted) : null,
                 Image = canImage ? SelectActivityArtwork(DiscordIdentity.ImageFor(presenceSettings.SharesCountry ? country : null, true, discordEnglish, coachArtwork), coachArtwork) : null
             };
         }
 
         // Update OBS overlay (never sends demo/replay data to OBS)
-        var obsVisibility = PresencePrivacy.Apply(preferences, liveSnapshot?.OnJob, privateDestination);
+        var obsVisibility = options.ObsShareRoute.HasValue || options.ObsShareDistance.HasValue
+            ? PresencePrivacy.Apply(preferences with
+            {
+                ShowRoute = options.ObsShareRoute ?? preferences.ShowRoute,
+                ShowDistance = options.ObsShareDistance ?? preferences.ShowDistance,
+                Options = preferences.Features with { DiscordMode = "normal" }
+            }, liveSnapshot?.OnJob, privateDestination)
+            : PresencePrivacy.Apply(preferences, liveSnapshot?.OnJob, privateDestination);
         var obsRemaining = liveSnapshot?.RemainingKm is { } obsKm ? AppOptions.Distance(obsKm, preferences.Features.Miles) : "";
         var obsIdle = liveSnapshot?.Paused == true ? L("En pausa", "Paused") : L("Sin ruta activa", "No active route");
-        var (obsRoute, obsDist) = PresencePrivacy.Overlay(obsVisibility, liveSnapshot, sharing && !simulated, obsIdle, obsRemaining);
-        overlay?.Update(obsRoute, obsDist, preferences.Features);
+        var (obsRoute, obsDist) = PresencePrivacy.Overlay(obsVisibility, liveSnapshot, sharing && !simulated && preferences.Features.DiscordMode != "private", obsIdle, freshDetails ? obsRemaining : "");
+        var obsHasSamples = sharing && !simulated && freshDetails && liveSnapshot is { Paused: false }
+            && !privateDestination && preferences.Features.DiscordMode != "private";
+        overlay?.Update(obsRoute, obsDist, preferences.Features,
+            obsHasSamples && options.ObsShareProgress ? liveSnapshot?.Progress : null,
+            obsHasSamples && options.ObsShareFuel ? liveSnapshot?.Truck?.FuelPercent : null,
+            obsHasSamples && options.ObsShareEta && obsVisibility.ShowRoute ? liveSnapshot?.ArrivalTime : null);
 
         timer.Interval = !Visible && preferences.Features.LowPower && trip?.OnJob != true && recording is null && !preferences.Features.AutoRecord ? 4000 : 1500;
 
-        // Publish to Discord (demo publishes when user explicitly triggered 1m Demo!)
-        var outgoing = demoActive ? (discordReady ? presence : null) : PresencePublication.Select(presence, replayOpen, sharing, discordReady);
+        // The explicit demo remains labeled and obeys the same publishing and replay restrictions.
+        var outgoing = PresencePublication.Select(presence, replayOpen, sharing && options.SharesJourney(trip), discordReady);
+        if (outgoing is not null && !simulated && gameScreen is null && freshDetails && telemetry is not null)
+            outgoing = PresenceFormatter.DescribePhase(outgoing, telemetry, manoeuvre, presenceSettings);
         var transientReadFailure = running && telemetry is null && !frozen && now - lastGoodTelemetryAt <= 4500
-            && !simulated && sharing && discordReady && !preferences.ReaderDisabled && lastSent is not null && !publishImmediately;
+            && !simulated && sharing && discordReady && !preferences.ReaderDisabled && lastSent is not null && !publishImmediately
+            && options.JourneyRules is null;
 
         if (!(outgoing is null && transientReadFailure))
         {
@@ -646,10 +724,15 @@ internal sealed partial class MainForm : Form
                 pendingPresence = null;
                 Publish(outgoing);
             }
-            else if (outgoing != pendingPresence)
+            else if (publication.NeedsSending(outgoing, Volatile.Read(ref connectionGeneration)))
             {
                 pendingPresence = outgoing;
-                presenceTimer.Start();
+                if (!presenceTimer.Enabled) presenceTimer.Start();
+            }
+            else if (pendingPresence is not null)
+            {
+                presenceTimer.Stop();
+                pendingPresence = null;
             }
             publishImmediately = false;
         }
@@ -740,21 +823,45 @@ internal sealed partial class MainForm : Form
         activeCatalog = null;
     }
 
-    private void SavePreferences(AppSettings updated)
+    private bool SavePreferences(AppSettings updated)
     {
         try
         {
-            updated.Save();
-            if (!string.Equals(preferences.DriverProfile, updated.DriverProfile, StringComparison.OrdinalIgnoreCase))
+            var driverChanged = !string.Equals(preferences.DriverProfile, updated.DriverProfile, StringComparison.OrdinalIgnoreCase);
+            TripJournal? replacement = null;
+            if (driverChanged)
             {
+                if (recording is not null) FinishRecording();
                 journal.ObserveDrive(null, DateTimeOffset.UtcNow, Environment.TickCount64, false, false);
                 journal.Flush();
-                journal = new TripJournal(LocalData.JournalPath(updated.DriverProfile));
+                replacement = new TripJournal(LocalData.JournalPath(updated.DriverProfile), backgroundSaves: true);
+                if (journal.Error is not null || replacement.Error is not null) throw new IOException("Cannot switch the journal.");
+                var profiles = new Dictionary<string, DriverEngineProfile>(preferences.DriverEngineProfiles ?? [], StringComparer.OrdinalIgnoreCase);
+                profiles[preferences.DriverProfile] = DriverEngineProfile.Capture(preferences);
+                var driver = profiles.GetValueOrDefault(updated.DriverProfile);
+                updated = (driver ?? DriverEngineProfile.Capture(preferences)).Apply(updated) with { DriverEngineProfiles = profiles };
+            }
+            updated.Save();
+            if (replacement is not null)
+            {
+                journal = replacement;
                 completedTrip = null;
+                activityKey = null;
+                rollingRecording.Clear();
+                sessionReport = null;
             }
             var channelChanged = preferences.PreviewUpdates != updated.PreviewUpdates;
+            var catalogChanged = preferences.CityCatalog != updated.CityCatalog;
+            var readerChanged = preferences.ReaderDisabled != updated.ReaderDisabled;
             publishImmediately = true;
             preferences = updated;
+            if (catalogChanged) LoadCatalog();
+            if (readerChanged)
+            {
+                gamePrepared = false;
+                setupError = null;
+                nextGameCheck = 0;
+            }
             if (channelChanged)
             {
                 availableUpdate = null;
@@ -772,8 +879,11 @@ internal sealed partial class MainForm : Form
                 settingsError = L("Publicación pausada. Windows impidió guardar la pausa.", "Publishing paused. Windows could not save the pause.");
             }
             else settingsError = L("Windows no permitió guardar tus preferencias.", "Windows did not allow saving your settings.");
+            RefreshPresence();
+            return false;
         }
         RefreshPresence();
+        return true;
     }
 
     private void Publish(PresenceText? presence)
@@ -834,12 +944,12 @@ internal sealed partial class MainForm : Form
 
     private void UpdateLiveNotices(TelemetrySnapshot? telemetry, bool discordConnected)
     {
-        if (telemetry is { OnJob: true } && telemetry.RemainingKm is { } remaining && telemetry.ArrivalTime is not null)
+        if (telemetry is { OnJob: true, Paused: false } && telemetry.RemainingKm is { } remaining && telemetry.ArrivalTime is not null)
         {
-            var key = $"{telemetry.SourceCity}|{telemetry.DestinationCity}|{telemetry.Signals?.Deadline}";
-            if (key == lastRouteKey && lastRemaining.HasValue && lastEta.HasValue)
+            var key = JourneyIdentity.Current(telemetry);
+            if (key is not null && key == lastRouteKey && lastRemaining.HasValue && lastEta.HasValue)
             {
-                if (remaining - lastRemaining.Value >= 8 || Math.Abs(telemetry.RouteSeconds - lastEta.Value) >= 300)
+                if (Math.Abs(remaining - lastRemaining.Value) >= 8 || Math.Abs(telemetry.RouteSeconds - lastEta.Value) >= 300)
                 {
                     etaDeltaMinutes = (telemetry.RouteSeconds - lastEta.Value) / 60d;
                     routeChangedUntil = Environment.TickCount64 + 25_000;
@@ -965,18 +1075,27 @@ internal sealed partial class MainForm : Form
 
     private void UpdateActivity(TelemetrySnapshot? trip)
     {
-        var key = trip is null ? null : trip.OnJob ? $"job|{trip.Signals?.Deadline}|{trip.Signals?.JobKey}|{trip.DestinationCity}" : "free";
+        var key = trip is null ? null : JourneyIdentity.Current(trip) ?? "free";
         if (trip is null && gameRunning) return;
         if (key == activityKey) return;
         activityKey = key;
-        activityStarted = key is null ? null : DateTime.UtcNow;
+        var trackedStart = trip is { OnJob: true } ? (trip.Coach ? journal.CoachStarted : journal.ActiveStarted) : null;
+        activityStarted = key is null ? null : trackedStart?.UtcDateTime ?? DateTime.UtcNow;
     }
 
-    private static bool IsGameRunning()
+    private static bool IsGameRunning() => FindGameProcessId().HasValue;
+
+    private static int? FindGameProcessId()
     {
         var processes = Process.GetProcessesByName("eurotrucks2");
-        foreach (var process in processes) process.Dispose();
-        return processes.Length > 0;
+        try
+        {
+            return processes.Length == 0 ? null : processes.Min(process => process.Id);
+        }
+        finally
+        {
+            foreach (var process in processes) process.Dispose();
+        }
     }
 
     private async Task RefreshUpdateAsync()
@@ -1094,10 +1213,12 @@ internal sealed partial class MainForm : Form
         };
     }
 
-    private void SaveBackup(string file, bool includeRecordings = false)
+    private bool SaveBackup(string file, bool includeRecordings = false, string? skipUnchangedFrom = null)
     {
-        LocalData.Backup(file, includeRecordings: includeRecordings, active: recordingPath);
+        if (!LocalData.Backup(file, includeRecordings: includeRecordings, active: recordingPath, skipUnchangedFrom: skipUnchangedFrom)) return false;
         LocalData.WriteFile(BackupStatusFile, DateTimeOffset.UtcNow.ToString("O"));
+        Interlocked.Increment(ref backupRevision);
+        return true;
     }
 
     [DllImport("dwmapi.dll")]

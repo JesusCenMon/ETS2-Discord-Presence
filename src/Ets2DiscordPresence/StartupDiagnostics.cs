@@ -48,7 +48,7 @@ internal static class StartupDiagnostics
         return available && resources.Values.All(value => value) ? 0 : 1;
     }
 
-    private static bool CanWriteData()
+    internal static bool CanWriteData()
     {
         try
         {
