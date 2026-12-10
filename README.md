@@ -133,17 +133,17 @@ Requires Windows and the **.NET 10 SDK**:
 git clone https://github.com/JesusCenMon/ETS2-Discord-Presence.git
 cd ETS2-Discord-Presence
 dotnet test tests/Ets2DiscordPresence.Tests/Ets2DiscordPresence.Tests.csproj -c Release
-./scripts/build-release.ps1 -Tag v1.1.0
+./scripts/build-release.ps1 -Tag v1.2.0
 ```
 
 Outputs a self-contained single-file executable under `dist/standalone/ETS2DiscordPresence.exe`, verifies embedded resources via `--self-test --diagnostics-json`, and writes the SHA-256 digest.
 
 ---
 
-## Latest release · v1.1.0
+## Latest release · v1.2.0
 
-- **Authentic ETS2 1.50+ UI Redesign:** Replaced the rounded glassmorphism/sidebar shell with an in-game Euro Truck Simulator 2 layout featuring a Top Status Bar, full-bleed open menu background on Home, flat angular tactical cards (`2px` corners, accent indicator bars), DRIVE-style primary action button, and Bottom Navigation Dock (`Alt+1..5`).
-- **Stronger Menu Background Themes:** Official ETS2 expansion covers fill the entire viewport clearly behind an unobtrusive dark vignette, pairing each expansion with its own cockpit tone and trucking accent color (classic ETS2 amber `#f0a828` on Nordic Horizons, aurora green on Iceland, sunset amber on Coaches, Aegean blue on Greece, and more).
+- **Refined Desktop Companion UX with ETS2 Identity:** Replaced the heavy bottom console dock with a unified `44px` top navigation bar (`Home`, `Live Trip`, `Trip Journal`, `Status Editor`, `Themes` + compact `Settings`, `FAQ`, `Help`, `About`, `EN/ES`, `Tray`, `Quit` controls), lighter typography weights, Sentence-case labels, `1px` hairline surfaces, `5px` subtle corners, and `Bahnschrift` tabular road numerals with dimmed units.
+- **Cleaner Home & Faster Workflows:** Eliminated duplicate status badges into a single top connection pill, added clickable Home cards (`Current session` → Live Trip, Discord card → Status Editor, Logbook → Trip Journal, Theme chip → Themes), introduced a slim floating Demo bar when active, sleek toggle switches across Quick Controls/Status Editor/Settings, floating map controls on Live Trip, Quick vs Custom tabs in Status Editor, and offline/cached filtering in Themes.
 - See [`CHANGELOG.md`](CHANGELOG.md) for the full version history.
 
 ---

@@ -2,7 +2,12 @@
 
 [English changelog](../CHANGELOG.md) · [Volver a la guía](README.es.md)
 
-## Última versión · v1.1.0
+## Última versión · v1.2.0
+
+- **Diseño de escritorio ligero con identidad ETS2:** Aplicadas las 50 mejoras de diseño y usabilidad en toda la app: barra superior unificada de `44 px` en lugar del dock inferior, tipografía más ligera en *Sentence case*, bordes finos de `1 px`, esquinas sutiles de `5 px`, barras de progreso de `4 px`, paleta grafito de cabina (`#14171c`), acento ámbar calibrado (`#eab338`) y números tabulares `Bahnschrift` con unidades atenuadas.
+- **Navegación y flujos más intuitivos:** Estado unificado en una sola píldora superior, tarjetas de Inicio clicables hacia Viaje en vivo / Editor / Diario / Temas, barra flotante minimalista para la demo, interruptores delgados en Controles/Editor/Ajustes, controles flotantes y alertas de combustible/descanso en Viaje en vivo, separación *Modo rápido / Plantillas personalizadas* en el Editor y filtro offline/descargable con check limpio en Temas.
+
+## v1.1.0
 
 - **Rediseño visual fiel a ETS2 1.50+:** Interfaz adaptada al estilo plano y técnico moderno de Euro Truck Simulator 2: barra superior de estado, escenario oficial despejado en Inicio, tarjetas angulares (`2 px`) con franjas de acento, botón principal estilo *DRIVE*, barra de progreso tipo *Route Advisor* y dock inferior de navegación (`Alt+1..5`).
 - **Paletas automotrices por tema:** Nordic Horizons adopta el clásico acento ámbar de ETS2 (`#f0a828`) sobre gris acero nórdico y cada una de las 13 expansiones oficiales cambia el fondo completo, el tono oscuro del panel y el color de acento.

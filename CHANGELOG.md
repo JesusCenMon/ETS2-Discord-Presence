@@ -2,6 +2,11 @@
 
 [Español](docs/CHANGELOG.es.md) · [Back to the project](README.md)
 
+## v1.2.0 · 2026-12-10
+
+- **Lightweight Desktop-Native ETS2 Design:** Refined all 50 visual and UX details across the entire app — replacing the bulky bottom dock with a unified `44px` top navigation bar, lighter font weights, Sentence-case labels, `1px` hairline borders, subtle `5px` radius, `4px` Route Advisor progress bars, cockpit graphite neutrals (`#14171c`), calibrated ETS2 amber (`#eab338`), and `Bahnschrift` tabular numerals with dimmed units.
+- **Streamlined Navigation & Workflows:** Consolidated redundant status badges into a single top connection pill, made Home cards direct shortcuts to Live Trip / Status Editor / Trip Journal / Themes, moved active demo controls into a slim floating bar, replaced bulky checkboxes with sleek toggle switches, added floating map controls & fuel/rest warning colors on Live Trip, separated Quick Mode vs Custom Templates in Status Editor, and added offline/cached filtering + crisp checkmark indicators in Themes.
+
 ## v1.1.0 · 2026-12-10
 
 - **Authentic ETS2 1.50+ UI Language:** Redesigned the entire interface to feel native to modern Euro Truck Simulator 2 rather than a rounded glassmorphism app: Top Status Bar with live connection chip and quick controls, full-width open menu background scene on Home, flat angular cards (`2px` corners) with accent bars, DRIVE-style main control button, Route Advisor telemetry strip, and Bottom Navigation Dock (`Alt+1..5`).

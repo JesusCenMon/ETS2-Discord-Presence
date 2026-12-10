@@ -96,8 +96,8 @@
   ```
 - Consulta [`SECURITY.md`](../SECURITY.md) para ver nuestra política de seguridad y firma de código con **SignPath.io / SignPath Foundation**.
 
-## Última versión · v1.1.0
+## Última versión · v1.2.0
 
-- **Rediseño visual al estilo ETS2 1.50+:** Sustituida la interfaz redondeada con barra lateral por el diseño real de Euro Truck Simulator 2 (barra superior de estado, fondo oficial abierto en Inicio, paneles planos angulares de `2 px`, botón estilo *DRIVE* y dock de navegación inferior con atajos `Alt+1..5`).
-- **Temas de fondo de menú más fieles:** Cada tema oficial muestra la escena completa de la expansión con su propio acento y tono de cabina (ámbar clásico de ETS2 `#f0a828` en Nordic Horizons, verde aurora en Islandia, naranja atardecer en Coaches, azul Egeo en Grecia, etc.).
+- **Experiencia de escritorio más ligera y fiel a ETS2:** Sustituido el dock inferior pesado por una barra superior unificada de `44 px` (`Inicio`, `Viaje en vivo`, `Diario de viajes`, `Editor de estado`, `Temas` + accesos compactos a `Ajustes`, `FAQ`, `Ayuda`, `Acerca de`, `EN/ES`, `Bandeja` y `Salir`), tipografía y bordes finos de `1 px`, etiquetas en *Sentence case* y cifras tabulares estilo cuadro de camión (`Bahnschrift`) con unidades atenuadas.
+- **Inicio despejado y flujos más intuitivos:** Unificado el estado de conexión en una sola píldora superior, tarjetas clicables en Inicio, barra flotante de demo, interruptores delgados en Controles/Editor/Ajustes, controles flotantes en el mapa de Viaje en vivo, pestañas *Modo rápido / Plantillas personalizadas* en el Editor y filtro offline/descargable en Temas.
 - Consulta [`CHANGELOG.es.md`](CHANGELOG.es.md) para el detalle completo.

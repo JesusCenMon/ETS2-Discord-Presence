@@ -15,9 +15,20 @@
   let journalSelectedId = null;
   let journalSearchTimer = null;
 
+  let editorView = "quick";
   let editorStage = 1;
   let previewTimer = null;
   let configTimer = null;
+
+  let themeFilter = "all";
+
+  const MAJOR_CITIES = new Set([
+    "oslo", "bergen", "stockholm", "göteborg", "københavn", "helsinki", "tallinn", "riga", "vilnius",
+    "berlin", "hamburg", "münchen", "frankfurt", "köln", "amsterdam", "rotterdam", "brussel", "paris",
+    "lyon", "marseille", "london", "manchester", "edinburgh", "dublin", "madrid", "barcelona", "lisboa",
+    "milano", "roma", "napoli", "zürich", "wien", "praha", "warszawa", "gdansk", "budapest", "bucuresti",
+    "sofia", "beograd", "zagreb", "athens", "thessaloniki", "istanbul", "reykjavik"
+  ]);
 
   const I18N = {
     en: {
@@ -30,27 +41,26 @@
       "nav.faq": "FAQ",
       "nav.help": "Help",
       "nav.about": "About",
-      "nav.quit": "Quit App",
-      "top.tray": "Tray",
-      "home.eyebrow": "DISCORD RICH PRESENCE",
-      "home.activeSession": "CURRENT SESSION",
-      "home.cardHeading": "DISCORD RICH PRESENCE",
-      "home.controlsHeading": "DISPATCH CONTROLS",
-      "home.demoScenario": "DEMO",
-      "home.lastCompleted": "COMPLETED DELIVERY",
-      "home.viewJournal": "Open Journal",
-      "home.systemEyebrow": "OVERVIEW",
-      "home.summaryHeading": "DRIVER LOGBOOK",
-      "home.monthlyGoal": "MONTHLY TARGET",
-      "action.pauseShare": "Pause Presence",
-      "action.resumeShare": "Resume Presence",
-      "action.pause15": "Pause 15m",
+      "nav.quit": "Quit app",
+      "top.tray": "Minimize to tray",
+      "home.activeSession": "Current session",
+      "home.cardHeading": "Discord Rich Presence",
+      "home.editStatus": "Customize →",
+      "home.controlsHeading": "Quick controls",
+      "home.demoActive": "Demo preview active",
+      "home.lastCompleted": "Completed delivery",
+      "home.viewJournal": "Open journal",
+      "home.summaryHeading": "Driver logbook",
+      "home.openLogbook": "Journal →",
+      "home.monthlyGoal": "Monthly target",
+      "action.pauseShare": "Pause presence",
+      "action.resumeShare": "Resume presence",
+      "action.pause15": "15m",
       "action.pause60": "1h",
-      "action.hideDest": "Hide Destination",
-      "action.showDest": "Show Destination",
-      "action.discreet": "Discreet Mode",
-      "action.demo": "Try 1m Demo",
-      "action.stopDemo": "Stop Demo",
+      "action.hideDest": "Hide destination",
+      "action.discreet": "Discreet mode",
+      "action.demo": "Try 1m demo",
+      "action.stopDemo": "Stop demo",
       "demo.job": "Freight",
       "demo.roam": "Roam",
       "demo.coach": "Coach",
@@ -59,17 +69,13 @@
       "kpi.cargo": "Cargo",
       "kpi.distance": "Remaining",
       "kpi.truck": "Vehicle",
-      "sys.game": "ETS2",
-      "sys.discord": "Discord",
-      "sys.theme": "MENU BACKGROUND",
       "stat.trips": "Trips",
       "stat.totalKm": "Total distance",
       "stat.weekKm": "This week",
       "stat.countries": "Countries",
-      "trip.mapEyebrow": "EUROPEAN TELEMETRY MAP",
-      "trip.mapHeading": "Position & Route",
+      "trip.mapHeading": "Position & route",
       "trip.center": "Center",
-      "trip.telEyebrow": "LIVE READOUT",
+      "trip.telEyebrow": "Route Advisor",
       "trip.waiting": "Waiting for telemetry",
       "trip.cargo": "Cargo",
       "trip.remaining": "Remaining",
@@ -80,12 +86,11 @@
       "trip.fuel": "Fuel",
       "trip.rest": "Next rest",
       "trip.revenue": "Reward",
-      "trip.activityEyebrow": "IN-GAME ACTIVITY",
+      "trip.activityEyebrow": "In-game activity",
       "screen.auto": "Auto",
       "screen.map": "Map",
       "screen.photo": "Photo",
       "screen.customize": "Garage",
-      "journal.eyebrow": "DRIVER LOGBOOK",
       "journal.heading": "Trip Journal",
       "journal.tabList": "Logbook",
       "journal.tabAnalytics": "Analytics",
@@ -120,17 +125,18 @@
       "jd.save": "Save",
       "jd.trash": "Trash",
       "jd.restore": "Restore",
-      "analytics.daily": "LAST 14 DAYS",
-      "analytics.topRoutes": "TOP ROUTES",
-      "analytics.topCargoes": "TOP CARGOES",
-      "analytics.countries": "COUNTRIES VISITED",
-      "editor.eyebrow": "DISCORD CARD",
+      "analytics.daily": "Last 14 days",
+      "analytics.topRoutes": "Top routes",
+      "analytics.topCargoes": "Top cargoes",
+      "analytics.countries": "Countries visited",
       "editor.heading": "Status Editor",
+      "editor.tabQuick": "Quick mode",
+      "editor.tabCustom": "Custom templates",
       "editor.reset": "Reset",
       "mode.normal": "Normal",
       "mode.stream": "Streamer",
       "mode.private": "Discreet",
-      "editor.fieldsHeading": "VISIBLE FIELDS",
+      "editor.fieldsHeading": "Visible fields",
       "ed.cargo": "Cargo",
       "ed.route": "Origin → Destination",
       "ed.city": "Nearby city",
@@ -139,8 +145,7 @@
       "ed.artwork": "Cover image",
       "ed.timer": "Elapsed timer",
       "ed.sessionTimer": "Full session timer",
-      "editor.customHeading": "CUSTOM TEMPLATES",
-      "ed.enableCustom": "Enable custom text",
+      "ed.enableCustom": "Enable custom text templates",
       "stage.roam": "Free Roam",
       "stage.delivery": "Delivery",
       "stage.coach": "Coach",
@@ -151,49 +156,49 @@
       "preset.minimal": "Minimalist",
       "editor.line1": "Top line",
       "editor.line2": "Bottom line",
-      "editor.previewEyebrow": "LIVE PREVIEW",
       "editor.previewHeading": "Discord Card",
       "ed.bytes1": "Top line length",
       "ed.bytes2": "Bottom line length",
       "ed.tip": "Empty variables separated by · are automatically omitted.",
-      "themes.eyebrow": "OFFICIAL ETS2 ARTWORK",
       "themes.heading": "Themes",
-      "themes.sub": "Each theme updates the full-screen ETS2 menu background, panel atmosphere, and accent color across the app.",
-      "set.eyebrow": "PREFERENCES",
+      "themes.filterAll": "All",
+      "themes.filterCached": "Ready offline",
+      "themes.filterOnline": "Downloadable",
+      "themes.sub": "Each theme updates the full ETS2 background, panel atmosphere, and accent color across the app.",
       "set.heading": "Settings",
       "set.tabGeneral": "General",
       "set.tabPrivacy": "Privacy & Alerts",
       "set.tabObs": "OBS Overlay",
       "set.tabData": "Data & Updates",
-      "set.appEyebrow": "APP BEHAVIOR",
+      "set.appEyebrow": "App behavior",
       "set.distanceUnit": "Units",
       "set.clockFormat": "Clock",
-      "set.closeToTray": "Minimize to system tray on close",
+      "set.closeToTray": "Minimize to tray on close",
       "set.closeToTrayDesc": "Suspends UI while hidden so RAM/CPU stays low while driving.",
       "set.startup": "Start minimized with Windows",
       "set.lowPower": "Low-power polling while idle",
       "set.reduceMotion": "Reduce animations",
       "set.highContrast": "High contrast",
-      "set.gameEyebrow": "ETS2 & DRIVER",
+      "set.gameEyebrow": "ETS2 & driver",
       "set.gameFolder": "ETS2 folder",
       "set.pluginStatus": "Telemetry plugin",
       "set.locateGame": "Locate ETS2…",
-      "set.retryPlugin": "Verify Plugin",
-      "set.openPlugins": "Plugins Folder",
+      "set.retryPlugin": "Verify plugin",
+      "set.openPlugins": "Plugins folder",
       "set.disableReader": "Pause ETS2 memory reader",
-      "set.freeDriveLog": "Log free-driving sessions in Journal",
-      "set.driverProfile": "DRIVER PROFILE",
+      "set.freeDriveLog": "Log free-driving sessions",
+      "set.driverProfile": "Driver profile",
       "set.newDriverPh": "New driver…",
       "set.addDriver": "Switch / Add",
-      "set.goalEyebrow": "MONTHLY GOAL",
+      "set.goalEyebrow": "Monthly target",
       "set.goalDeliveries": "Count deliveries",
-      "set.privacyEyebrow": "PRIVACY & HOTKEYS",
+      "set.privacyEyebrow": "Privacy & hotkeys",
       "set.hideRoaming": "Hide location in free roaming",
       "set.hideDelivery": "Hide route & city during deliveries",
       "set.pauseHotkey": "Pause hotkey (Ctrl + Alt + F11)",
       "set.destHotkey": "Hide destination hotkey",
       "opt.disabled": "Disabled",
-      "set.alertsEyebrow": "SCREENS & ALERTS",
+      "set.alertsEyebrow": "Screens & alerts",
       "set.recognizeMap": "Detect World Map screen",
       "set.ocrNote": "Uses local Windows OCR; images never leave your PC.",
       "set.recognizePhoto": "Detect Photo Mode",
@@ -204,7 +209,7 @@
       "opt.never": "Never",
       "opt.duringJobs": "During jobs",
       "opt.always": "Always",
-      "obs.eyebrow": "OBS BROWSER SOURCE",
+      "obs.eyebrow": "OBS Browser Source",
       "obs.enable": "Enable local OBS overlay",
       "obs.desc": "Runs on 127.0.0.1 and ignores paused or demo states.",
       "obs.url": "Overlay URL",
@@ -213,7 +218,7 @@
       "obs.showRoute": "Show route",
       "obs.showDist": "Show remaining distance",
       "obs.waiting": "Standby text",
-      "obs.styleEyebrow": "STYLE",
+      "obs.styleEyebrow": "Style",
       "obs.position": "Alignment",
       "obs.left": "Left",
       "obs.center": "Center",
@@ -222,34 +227,32 @@
       "obs.font": "Font size",
       "obs.opacity": "Opacity",
       "obs.radius": "Corner radius",
-      "data.eyebrow": "BACKUPS & STORAGE",
+      "data.eyebrow": "Backups & storage",
       "data.folder": "Data folder",
       "data.mode": "Mode",
       "data.lastBackup": "Last backup",
       "data.catalog": "City catalog",
-      "data.backupNow": "Create Backup…",
+      "data.backupNow": "Create backup…",
       "data.restore": "Restore…",
-      "data.openFolder": "Open Folder",
-      "data.togglePortable": "Portable Mode",
-      "data.importCatalog": "Import City Catalog…",
-      "data.resetCatalog": "Reset Catalog",
+      "data.openFolder": "Open folder",
+      "data.togglePortable": "Portable mode",
+      "data.importCatalog": "Import city catalog…",
+      "data.resetCatalog": "Reset catalog",
       "data.autoBackup": "Auto-backup folder",
       "data.chooseFolder": "Choose…",
-      "diag.eyebrow": "UPDATES & DIAGNOSTICS",
+      "diag.eyebrow": "Updates & diagnostics",
       "diag.previewChannel": "Include pre-release updates",
-      "diag.checkUpdates": "Check Updates",
-      "diag.installUpdate": "Download & Update",
-      "diag.checkReader": "Check Reader",
-      "diag.copyReport": "Copy Diagnostics",
-      "faq.eyebrow": "FREQUENTLY ASKED QUESTIONS",
-      "faq.heading": "FAQ",
-      "help.eyebrow": "TROUBLESHOOTING & SHORTCUTS",
-      "help.heading": "Help",
-      "about.eyebrow": "DESKTOP CLIENT FOR EURO TRUCK SIMULATOR 2",
+      "diag.checkUpdates": "Check updates",
+      "diag.installUpdate": "Download & update",
+      "diag.checkReader": "Check reader",
+      "diag.copyReport": "Copy diagnostics",
+      "faq.heading": "Frequently asked questions",
+      "help.heading": "Help & troubleshooting",
+      "about.eyebrow": "About ETS2 Discord Presence",
       "about.desc": "Lightweight Windows companion for Euro Truck Simulator 2. Reads live SCS Telemetry (freight deliveries, Coaches passenger routes, fuel, cities, countries, and trip analytics) directly on your device with zero manual Discord setup required.",
-      "about.github": "GitHub Repository",
-      "about.releases": "View Releases",
-      "about.openData": "Open Local Data"
+      "about.github": "GitHub repository",
+      "about.releases": "View releases",
+      "about.openData": "Open local data"
     },
     es: {
       "nav.home": "Inicio",
@@ -262,23 +265,22 @@
       "nav.help": "Ayuda",
       "nav.about": "Acerca de",
       "nav.quit": "Salir",
-      "top.tray": "Bandeja",
-      "home.eyebrow": "DISCORD RICH PRESENCE",
-      "home.activeSession": "SESIÓN ACTUAL",
-      "home.cardHeading": "DISCORD RICH PRESENCE",
-      "home.controlsHeading": "CONTROL DE DESPACHO",
-      "home.demoScenario": "DEMO",
-      "home.lastCompleted": "ENTREGA COMPLETADA",
-      "home.viewJournal": "Abrir Diario",
-      "home.systemEyebrow": "RESUMEN",
-      "home.summaryHeading": "BITÁCORA DEL CONDUCTOR",
-      "home.monthlyGoal": "META MENSUAL",
+      "top.tray": "Minimizar a la bandeja",
+      "home.activeSession": "Sesión actual",
+      "home.cardHeading": "Discord Rich Presence",
+      "home.editStatus": "Personalizar →",
+      "home.controlsHeading": "Controles rápidos",
+      "home.demoActive": "Vista demo activa",
+      "home.lastCompleted": "Entrega completada",
+      "home.viewJournal": "Abrir diario",
+      "home.summaryHeading": "Bitácora del conductor",
+      "home.openLogbook": "Diario →",
+      "home.monthlyGoal": "Meta mensual",
       "action.pauseShare": "Pausar presencia",
       "action.resumeShare": "Reanudar presencia",
-      "action.pause15": "Pausar 15m",
+      "action.pause15": "15m",
       "action.pause60": "1h",
       "action.hideDest": "Ocultar destino",
-      "action.showDest": "Mostrar destino",
       "action.discreet": "Modo discreto",
       "action.demo": "Probar demo 1m",
       "action.stopDemo": "Detener demo",
@@ -290,17 +292,13 @@
       "kpi.cargo": "Carga",
       "kpi.distance": "Restante",
       "kpi.truck": "Vehículo",
-      "sys.game": "ETS2",
-      "sys.discord": "Discord",
-      "sys.theme": "FONDO DEL MENÚ",
       "stat.trips": "Viajes",
       "stat.totalKm": "Distancia total",
       "stat.weekKm": "Esta semana",
       "stat.countries": "Países",
-      "trip.mapEyebrow": "MAPA EUROPEO DE TELEMETRÍA",
       "trip.mapHeading": "Posición y ruta",
       "trip.center": "Centrar",
-      "trip.telEyebrow": "DATOS EN VIVO",
+      "trip.telEyebrow": "Route Advisor",
       "trip.waiting": "Esperando telemetría",
       "trip.cargo": "Carga",
       "trip.remaining": "Restante",
@@ -311,12 +309,11 @@
       "trip.fuel": "Combustible",
       "trip.rest": "Descanso",
       "trip.revenue": "Pago",
-      "trip.activityEyebrow": "ACTIVIDAD EN EL JUEGO",
+      "trip.activityEyebrow": "Actividad en el juego",
       "screen.auto": "Auto",
       "screen.map": "Mapa",
       "screen.photo": "Foto",
       "screen.customize": "Taller",
-      "journal.eyebrow": "BITÁCORA",
       "journal.heading": "Diario de viajes",
       "journal.tabList": "Bitácora",
       "journal.tabAnalytics": "Analíticas",
@@ -351,17 +348,18 @@
       "jd.save": "Guardar",
       "jd.trash": "Papelera",
       "jd.restore": "Restaurar",
-      "analytics.daily": "ÚLTIMOS 14 DÍAS",
-      "analytics.topRoutes": "RUTAS FRECUENTES",
-      "analytics.topCargoes": "CARGAS PRINCIPALES",
-      "analytics.countries": "PAÍSES VISITADOS",
-      "editor.eyebrow": "TARJETA DE DISCORD",
+      "analytics.daily": "Últimos 14 días",
+      "analytics.topRoutes": "Rutas frecuentes",
+      "analytics.topCargoes": "Cargas principales",
+      "analytics.countries": "Países visitados",
       "editor.heading": "Editor de estado",
+      "editor.tabQuick": "Modo rápido",
+      "editor.tabCustom": "Plantillas personalizadas",
       "editor.reset": "Restablecer",
       "mode.normal": "Normal",
       "mode.stream": "Streamer",
       "mode.private": "Discreto",
-      "editor.fieldsHeading": "DATOS VISIBLES",
+      "editor.fieldsHeading": "Datos visibles",
       "ed.cargo": "Carga",
       "ed.route": "Origen → Destino",
       "ed.city": "Ciudad cercana",
@@ -370,8 +368,7 @@
       "ed.artwork": "Imagen de portada",
       "ed.timer": "Cronómetro",
       "ed.sessionTimer": "Contar sesión completa",
-      "editor.customHeading": "PLANTILLAS PERSONALIZADAS",
-      "ed.enableCustom": "Personalizar texto",
+      "ed.enableCustom": "Activar plantillas de texto personalizadas",
       "stage.roam": "Libre",
       "stage.delivery": "Entrega",
       "stage.coach": "Autocar",
@@ -382,21 +379,21 @@
       "preset.minimal": "Minimalista",
       "editor.line1": "Primera línea",
       "editor.line2": "Segunda línea",
-      "editor.previewEyebrow": "VISTA PREVIA",
       "editor.previewHeading": "Tarjeta de Discord",
       "ed.bytes1": "Longitud línea 1",
       "ed.bytes2": "Longitud línea 2",
       "ed.tip": "Las variables vacías separadas por · se ocultan automáticamente.",
-      "themes.eyebrow": "ARTE OFICIAL DE ETS2",
       "themes.heading": "Temas",
-      "themes.sub": "Cada tema cambia el fondo completo del menú de ETS2, el tono de los paneles y el color de acento de toda la aplicación.",
-      "set.eyebrow": "PREFERENCIAS",
+      "themes.filterAll": "Todos",
+      "themes.filterCached": "Listos offline",
+      "themes.filterOnline": "Descargables",
+      "themes.sub": "Cada tema cambia el fondo completo de ETS2, el tono de los paneles y el color de acento de toda la aplicación.",
       "set.heading": "Ajustes",
       "set.tabGeneral": "General",
       "set.tabPrivacy": "Privacidad y avisos",
       "set.tabObs": "Overlay OBS",
       "set.tabData": "Datos y versión",
-      "set.appEyebrow": "COMPORTAMIENTO",
+      "set.appEyebrow": "Comportamiento",
       "set.distanceUnit": "Unidades",
       "set.clockFormat": "Reloj",
       "set.closeToTray": "Minimizar a la bandeja al cerrar",
@@ -405,55 +402,55 @@
       "set.lowPower": "Bajo consumo al estar inactivo",
       "set.reduceMotion": "Reducir animaciones",
       "set.highContrast": "Alto contraste",
-      "set.gameEyebrow": "ETS2 Y CONDUCTOR",
+      "set.gameEyebrow": "ETS2 y conductor",
       "set.gameFolder": "Carpeta de ETS2",
       "set.pluginStatus": "Plugin de telemetría",
       "set.locateGame": "Localizar ETS2…",
       "set.retryPlugin": "Verificar plugin",
       "set.openPlugins": "Carpeta plugins",
       "set.disableReader": "Pausar lector de memoria",
-      "set.freeDriveLog": "Guardar conducción libre en el Diario",
-      "set.driverProfile": "PERFIL DE CONDUCTOR",
+      "set.freeDriveLog": "Guardar conducción libre",
+      "set.driverProfile": "Perfil de conductor",
       "set.newDriverPh": "Nuevo perfil…",
       "set.addDriver": "Cambiar / Añadir",
-      "set.goalEyebrow": "META MENSUAL",
+      "set.goalEyebrow": "Meta mensual",
       "set.goalDeliveries": "Contar entregas",
-      "set.privacyEyebrow": "PRIVACIDAD Y ATAJOS",
+      "set.privacyEyebrow": "Privacidad y atajos",
       "set.hideRoaming": "Ocultar ubicación en conducción libre",
       "set.hideDelivery": "Ocultar ruta y ciudad en entregas",
       "set.pauseHotkey": "Atajo de pausa (Ctrl + Alt + F11)",
-      "set.destHotkey": "Atajo ocultar destino",
+      "set.destHotkey": "Atajo para ocultar destino",
       "opt.disabled": "Desactivado",
-      "set.alertsEyebrow": "PANTALLAS Y AVISOS",
+      "set.alertsEyebrow": "Pantallas y avisos",
       "set.recognizeMap": "Detectar mapa del mundo",
-      "set.ocrNote": "Usa el OCR local de Windows; ninguna imagen sale de tu equipo.",
+      "set.ocrNote": "Usa el OCR local de Windows; no envía imágenes a internet.",
       "set.recognizePhoto": "Detectar modo foto",
-      "set.restNotice": "Aviso de descanso próximo",
+      "set.restNotice": "Aviso de descanso",
       "set.reconnectNotice": "Aviso al reconectar Discord",
-      "set.fuelThreshold": "Aviso de combustible bajo (%, 0 = no)",
+      "set.fuelThreshold": "Aviso de combustible bajo (%, 0 = desactivado)",
       "set.alertMode": "Silenciar avisos",
       "opt.never": "Nunca",
-      "opt.duringJobs": "Durante entregas",
+      "opt.duringJobs": "En entrega",
       "opt.always": "Siempre",
-      "obs.eyebrow": "FUENTE DE NAVEGADOR OBS",
+      "obs.eyebrow": "Fuente de navegador OBS",
       "obs.enable": "Activar overlay local para OBS",
-      "obs.desc": "Funciona solo en 127.0.0.1 e ignora pausas y demos.",
-      "obs.url": "URL para OBS",
+      "obs.desc": "Funciona en 127.0.0.1 e ignora estados en pausa o demo.",
+      "obs.url": "URL del overlay",
       "obs.copy": "Copiar",
-      "obs.rotate": "Rotar",
+      "obs.rotate": "Renovar",
       "obs.showRoute": "Mostrar ruta",
       "obs.showDist": "Mostrar distancia restante",
       "obs.waiting": "Texto en espera",
-      "obs.styleEyebrow": "ESTILO",
+      "obs.styleEyebrow": "Estilo",
       "obs.position": "Alineación",
       "obs.left": "Izquierda",
       "obs.center": "Centro",
       "obs.right": "Derecha",
       "obs.size": "Escala",
-      "obs.font": "Fuente",
+      "obs.font": "Tamaño de letra",
       "obs.opacity": "Opacidad",
-      "obs.radius": "Bordes",
-      "data.eyebrow": "COPIAS Y ALMACENAMIENTO",
+      "obs.radius": "Radio de esquinas",
+      "data.eyebrow": "Copias y datos",
       "data.folder": "Carpeta de datos",
       "data.mode": "Modo",
       "data.lastBackup": "Última copia",
@@ -464,53 +461,51 @@
       "data.togglePortable": "Modo portátil",
       "data.importCatalog": "Importar catálogo…",
       "data.resetCatalog": "Restablecer catálogo",
-      "data.autoBackup": "Carpeta copias auto",
+      "data.autoBackup": "Carpeta de copia automática",
       "data.chooseFolder": "Elegir…",
-      "diag.eyebrow": "ACTUALIZACIONES Y DIAGNÓSTICO",
+      "diag.eyebrow": "Actualizaciones y diagnóstico",
       "diag.previewChannel": "Incluir versiones preliminares",
-      "diag.checkUpdates": "Buscar actualizaciones",
+      "diag.checkUpdates": "Buscar actualización",
       "diag.installUpdate": "Descargar y actualizar",
       "diag.checkReader": "Comprobar lector",
       "diag.copyReport": "Copiar diagnóstico",
-      "faq.eyebrow": "PREGUNTAS FRECUENTES",
       "faq.heading": "Preguntas frecuentes",
-      "help.eyebrow": "SOLUCIÓN DE PROBLEMAS Y ATAJOS",
-      "help.heading": "Ayuda",
-      "about.eyebrow": "CLIENTE DE ESCRITORIO PARA EURO TRUCK SIMULATOR 2",
-      "about.desc": "Acompañante ligero para Windows y Euro Truck Simulator 2. Lee la telemetría SCS en tiempo real (entregas, rutas de autocares, combustible, ciudades, países y analíticas) directamente en tu PC y sin configuración manual en Discord.",
+      "help.heading": "Ayuda y solución de problemas",
+      "about.eyebrow": "Acerca de ETS2 Discord Presence",
+      "about.desc": "Cliente ligero de escritorio para Euro Truck Simulator 2. Lee telemetría SCS en vivo (entregas, rutas de autocares Coaches, combustible, ciudades, países y estadísticas de viaje) de forma 100 % local y se conecta automáticamente a Discord.",
       "about.github": "Repositorio en GitHub",
       "about.releases": "Ver versiones",
-      "about.openData": "Abrir carpeta de datos"
+      "about.openData": "Abrir datos locales"
     }
   };
 
   const FAQ_ITEMS = {
     en: [
-      { q: "How does Discord connection work automatically?", a: "ETS2 Discord Presence includes its public Discord Application ID built in. Keep Discord Desktop open and Rich Presence connects over local IPC with zero manual setup." },
-      { q: "How do Themes work?", a: "Nordic Horizons is bundled offline inside the .exe. Selecting any other official ETS2 theme caches its 16:9 artwork locally and updates the background, glass tone, and accent across the entire app." },
+      { q: "How does automatic Discord connection work?", a: "ETS2 Discord Presence ships with its public Application ID built in. Keep the Discord desktop app running and your Rich Presence connects automatically over local IPC — no Developer Portal setup needed." },
+      { q: "How do Themes work?", a: "Nordic Horizons is bundled offline inside the .exe. Selecting any other official ETS2 theme caches its 16:9 artwork locally and updates the background, panel tone, and accent color across the entire app." },
       { q: "Does any gameplay data leave my PC?", a: "Never. SCS shared memory is read strictly locally, trip logs live in local JSON files, and optional World Map / Photo Mode detection uses offline Windows OCR." },
-      { q: "What happens when I close the window?", a: "Closing minimizes cleanly to the Windows system tray and suspends WebView2 so background CPU and RAM remain minimal while driving. Click Quit App to exit completely." }
+      { q: "What happens when I close the window?", a: "Closing minimizes cleanly to the Windows system tray and suspends WebView2 so background CPU and RAM remain minimal while driving. Click the power icon in the top bar to exit completely." }
     ],
     es: [
       { q: "¿Cómo se conecta automáticamente a Discord?", a: "ETS2 Discord Presence trae integrado su Application ID público. Solo mantén Discord de escritorio abierto y tu estado se conecta por IPC local sin configurar nada manual." },
-      { q: "¿Cómo funcionan los Temas?", a: "Nordic Horizons viene integrado offline dentro del .exe. Al elegir cualquier otro tema oficial de ETS2 su carátula 16:9 se cachea en tu equipo y cambia el fondo, la atmósfera del cristal y el acento de toda la app." },
+      { q: "¿Cómo funcionan los Temas?", a: "Nordic Horizons viene integrado offline dentro del .exe. Al elegir cualquier otro tema oficial de ETS2 su carátula 16:9 se cachea en tu equipo y cambia el fondo, el tono de los paneles y el acento de toda la app." },
       { q: "¿Se envían mis datos de viaje o capturas a internet?", a: "Nunca. Toda la telemetría se lee en memoria local, el diario se guarda en JSON local y el detector opcional de mapa o modo foto usa el OCR offline de Windows." },
-      { q: "¿Qué pasa al cerrar la ventana?", a: "Se oculta a la bandeja del sistema y suspende WebView2 para no gastar recursos mientras conduces. Usa Salir para cerrar la app por completo." }
+      { q: "¿Qué pasa al cerrar la ventana?", a: "Se oculta a la bandeja del sistema y suspende WebView2 para no gastar recursos mientras conduces. Usa el botón de salir en la barra superior para cerrar por completo." }
     ]
   };
 
   const HELP_CARDS = {
     en: [
-      { t: "ETS2 running but Home stays on Waiting", p: "Open Settings → General and click Verify Plugin, then restart ETS2 so scs-telemetry loads inside the game." },
-      { t: "Discord shows nothing when connected", p: "Open Discord Settings → Activity Privacy and enable 'Share my detected activity with others'. Use Try 1m Demo on Home to test immediately." },
+      { t: "ETS2 running but status stays on Standby", p: "Open Settings → General and click Verify plugin, then restart ETS2 so scs-telemetry loads inside the game." },
+      { t: "Discord shows nothing when connected", p: "Open Discord Settings → Activity Privacy and enable 'Share my detected activity with others'. Use Try 1m demo on Home to test immediately." },
       { t: "Map / Photo detection", p: "Use Borderless Windowed mode in ETS2 and ensure a Windows OCR language pack is installed in Windows Settings." },
-      { t: "Global Hotkeys", p: "Ctrl + Alt + F7/F8/F9 hides your destination when configured; Ctrl + Alt + F11 pauses or resumes Discord presence." }
+      { t: "Global Hotkeys", p: "Alt+1..5 switches tabs inside the app; Ctrl+Alt+F7/F8/F9 hides your destination globally; Ctrl+Alt+F11 pauses or resumes Discord presence." }
     ],
     es: [
-      { t: "ETS2 está abierto pero aparece En espera", p: "Abre Ajustes → General y pulsa Verificar plugin; luego reinicia ETS2 para que el juego cargue scs-telemetry." },
-      { t: "Discord conectado pero sin tarjeta", p: "En Discord → Ajustes → Privacidad de actividad, activa compartir tu actividad detectada. Prueba el botón Demo 1m en Inicio." },
+      { t: "ETS2 está abierto pero aparece en espera", p: "Abre Ajustes → General y pulsa Verificar plugin; luego reinicia ETS2 para que el juego cargue scs-telemetry." },
+      { t: "Discord conectado pero sin tarjeta", p: "En Discord → Ajustes → Privacidad de actividad, activa compartir tu actividad detectada. Prueba Demo 1m en Inicio." },
       { t: "Detección de Mapa / Modo foto", p: "Usa ETS2 en Ventana sin bordes y verifica que Windows tenga un idioma OCR instalado." },
-      { t: "Atajos globales", p: "Ctrl + Alt + F7/F8/F9 oculta el destino; Ctrl + Alt + F11 pausa o reanuda tu presencia en Discord." }
+      { t: "Atajos de teclado", p: "Alt+1..5 cambia de pestaña; Ctrl+Alt+F7/F8/F9 oculta el destino globalmente; Ctrl+Alt+F11 pausa o reanuda Discord." }
     ]
   };
 
@@ -594,6 +589,28 @@
     return `${v.toFixed(digits)} ${miles ? "mi" : "km"}`;
   }
 
+  function setValueWithUnit(el, value, unit) {
+    if (!el) return;
+    el.replaceChildren();
+    el.append(document.createTextNode(String(value)));
+    if (unit) {
+      const span = document.createElement("span");
+      span.className = "unit";
+      span.textContent = unit;
+      el.append(span);
+    }
+  }
+
+  function setDistHtml(el, km, digits = 0) {
+    if (km === null || km === undefined || Number.isNaN(km)) {
+      el.textContent = "—";
+      return;
+    }
+    const miles = state?.settings?.miles;
+    const v = miles ? km / 1.609344 : km;
+    setValueWithUnit(el, v.toFixed(digits), miles ? "mi" : "km");
+  }
+
   function fmtDur(seconds) {
     const s = Math.max(0, Math.round(seconds || 0));
     const h = Math.floor(s / 3600);
@@ -618,13 +635,13 @@
     el.className = "toast";
     el.textContent = msg;
     host.appendChild(el);
-    setTimeout(() => el.remove(), 3200);
+    setTimeout(() => el.remove(), 3000);
   }
 
   function hexToRgba(hex, alpha) {
-    const clean = (hex || "#6cb4f0").replace("#", "");
+    const clean = (hex || "#eab338").replace("#", "");
     const n = parseInt(clean.length === 3 ? clean.replace(/(.)/g, "$1$1") : clean, 16);
-    if (Number.isNaN(n)) return `rgba(108, 180, 240, ${alpha})`;
+    if (Number.isNaN(n)) return `rgba(234, 179, 56, ${alpha})`;
     return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
   }
 
@@ -633,25 +650,31 @@
     if (found) {
       document.documentElement.style.setProperty("--accent", found.accent);
       document.documentElement.style.setProperty("--warm", found.warm);
-      document.documentElement.style.setProperty("--accent-bg", hexToRgba(found.accent, 0.20));
+      document.documentElement.style.setProperty("--accent-soft", hexToRgba(found.accent, 0.15));
       if (found.tintRgb) {
         document.documentElement.style.setProperty("--tint-rgb", found.tintRgb);
       }
     }
     const targetId = found ? found.id : (themeId || "nordic");
     if (lastThemeId === targetId) return;
+    const isInitial = lastThemeId === null;
     lastThemeId = targetId;
     const url = withToken(`/api/theme-art/${encodeURIComponent(targetId)}`);
     const img = new Image();
     img.onload = () => {
       const fade = $("backdrop-fade");
       const base = $("backdrop");
+      if (isInitial) {
+        base.style.backgroundImage = `url("${url}")`;
+        fade.style.opacity = "0";
+        return;
+      }
       fade.style.backgroundImage = `url("${url}")`;
       fade.style.opacity = "1";
       setTimeout(() => {
         base.style.backgroundImage = `url("${url}")`;
         fade.style.opacity = "0";
-      }, 420);
+      }, 280);
     };
     img.src = url;
   }
@@ -663,9 +686,14 @@
     document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => {
       el.setAttribute("placeholder", t(el.getAttribute("data-i18n-placeholder")));
     });
-    const navBtn = document.querySelector(`.dock-tile[data-tab="${currentTab}"] span`);
-    if (navBtn) $("page-title").textContent = navBtn.textContent;
-    document.querySelectorAll(".lang-btn").forEach((b) => b.classList.toggle("active", b.dataset.lang === lang));
+    $("btn-lang-toggle").textContent = lang.toUpperCase();
+    $("btn-tray").title = t("top.tray");
+    $("btn-quit").title = t("nav.quit");
+    document.querySelectorAll(".nav-util").forEach((btn) => {
+      const lbl = t(`nav.${btn.dataset.tab}`);
+      btn.title = lbl;
+      btn.setAttribute("aria-label", lbl);
+    });
     renderStaticHelp();
     renderTokenChips();
   }
@@ -675,12 +703,12 @@
     faqHost.replaceChildren();
     (FAQ_ITEMS[lang] || FAQ_ITEMS.en).forEach((item) => {
       const box = document.createElement("div");
-      box.className = "faq-item";
+      box.className = "doc-item";
       const q = document.createElement("div");
-      q.className = "faq-q";
+      q.className = "doc-q";
       q.textContent = item.q;
       const a = document.createElement("div");
-      a.className = "faq-a";
+      a.className = "doc-a";
       a.textContent = item.a;
       box.append(q, a);
       faqHost.appendChild(box);
@@ -690,7 +718,7 @@
     helpHost.replaceChildren();
     (HELP_CARDS[lang] || HELP_CARDS.en).forEach((c) => {
       const card = document.createElement("div");
-      card.className = "help-card";
+      card.className = "doc-card";
       const h = document.createElement("h3");
       h.textContent = c.t;
       const p = document.createElement("p");
@@ -712,7 +740,7 @@
         ];
     cards.forEach((c) => {
       const card = document.createElement("div");
-      card.className = "help-card";
+      card.className = "doc-card";
       const h = document.createElement("h3");
       h.textContent = c.t;
       const p = document.createElement("p");
@@ -724,10 +752,11 @@
 
   function switchTab(tab) {
     currentTab = tab;
-    document.querySelectorAll(".dock-tile").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
+    document.body.dataset.view = tab;
+    document.querySelectorAll(".nav-tab, .nav-util").forEach((b) => {
+      b.classList.toggle("active", b.dataset.tab === tab);
+    });
     document.querySelectorAll(".tab-panel").forEach((p) => p.classList.toggle("active", p.id === `tab-${tab}`));
-    const navBtn = document.querySelector(`.dock-tile[data-tab="${tab}"] span`);
-    if (navBtn) $("page-title").textContent = navBtn.textContent;
 
     if (tab === "trip") {
       ensureMapCities().then(drawLiveMap);
@@ -757,10 +786,9 @@
     document.body.classList.toggle("high-contrast", !!next.settings.highContrast);
     document.body.classList.toggle("reduce-motion", !!next.settings.reduceMotion);
 
-    $("brand-version").textContent = `v${next.version || "1.1.0"}`;
-    $("about-version").textContent = `v${next.version || "1.1.0"} · Automatic Discord Presence · Local-only telemetry`;
+    $("brand-version").textContent = `v${next.version || "1.2.0"}`;
+    $("about-version").textContent = `v${next.version || "1.2.0"} · Automatic Discord Presence · Local-only telemetry`;
     $("about-logo-img").src = withToken("/api/discord-art/logo.png");
-    $("top-phase-pill").textContent = next.runtime.gamePhaseLabel || "";
 
     applyTheme(next.settings.dlcTheme, next.themes);
 
@@ -770,7 +798,7 @@
     }
 
     renderAlertBanner(next);
-    renderSidebarMini(next);
+    renderTopStatus(next);
     renderHome(next);
     renderLiveTrip(next);
     if (currentTab === "themes" || firstLoad) renderThemes(next);
@@ -812,7 +840,7 @@
     if (btnLabel && onClick) {
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.className = "btn btn-primary btn-sm";
+      btn.className = "btn btn-primary btn-xs";
       btn.textContent = btnLabel;
       btn.onclick = onClick;
       actions.appendChild(btn);
@@ -820,20 +848,16 @@
     banner.classList.remove("hidden");
   }
 
-  function renderSidebarMini(s) {
+  function renderTopStatus(s) {
     const dot = $("mini-dot");
     dot.className = "led " + (s.discord.status === "connected" ? "ok" : s.discord.status === "reconnecting" ? "warn" : "");
     $("mini-title").textContent = s.telemetry
       ? (s.telemetry.onJob ? `${s.telemetry.origin || "?"} → ${s.telemetry.destination || "?"}` : (s.telemetry.countryName || s.runtime.gamePhaseLabel))
       : `ETS2 · ${s.runtime.gamePhaseLabel}`;
-    $("mini-sub").textContent = `Discord: ${s.discord.statusLabel}`;
+    $("mini-sub").textContent = `Discord ${s.discord.statusLabel.toLowerCase()}`;
   }
 
   function renderHome(s) {
-    const dot = $("home-discord-dot");
-    dot.className = "led " + (s.discord.status === "connected" ? "ok" : s.discord.status === "reconnecting" ? "warn" : "");
-    $("home-discord-label").textContent = s.discord.statusLabel;
-
     const tel = s.telemetry;
     if (tel && tel.onJob) {
       $("hero-plate-route").textContent = `${tel.origin || "—"} → ${tel.destination || "—"}`;
@@ -853,7 +877,8 @@
         : "Ready for telemetry · Automatic Discord IPC";
     }
 
-    $("home-card-app").textContent = s.presence.activityName || "Euro Truck Simulator 2";
+    const appName = s.presence.activityName || "Euro Truck Simulator 2";
+    $("home-card-app").textContent = lang === "es" ? `Jugando a ${appName}` : `Playing ${appName}`;
     $("home-card-details").textContent = s.presence.details || (lang === "es" ? "Sin sesión activa" : "No active session yet");
     $("home-card-state").textContent = s.presence.state || (lang === "es" ? "Abre Euro Truck Simulator 2 o prueba la demo de 1m" : "Launch Euro Truck Simulator 2 or try the 1m demo");
     $("home-card-art").src = withToken(s.presence.imageUrl || "/api/discord-art/truck.jpg");
@@ -868,27 +893,24 @@
       $("home-card-timer").classList.add("hidden");
     }
 
-    const pauseActive = s.runtime.paused;
     const shareBtn = $("btn-toggle-share");
-    shareBtn.textContent = pauseActive ? t("action.resumeShare") : t("action.pauseShare");
+    shareBtn.textContent = s.runtime.paused ? t("action.resumeShare") : t("action.pauseShare");
 
-    const pDest = $("btn-private-dest");
-    pDest.textContent = s.runtime.privateDestination ? t("action.showDest") : t("action.hideDest");
-    pDest.classList.toggle("is-on", s.runtime.privateDestination);
+    $("chk-private-dest").checked = !!s.runtime.privateDestination;
+    $("chk-discreet").checked = !!s.runtime.discreet;
 
-    $("btn-discreet").classList.toggle("is-on", s.runtime.discreet);
     const demoBtn = $("btn-demo");
     demoBtn.textContent = s.runtime.demoActive ? t("action.stopDemo") : t("action.demo");
     demoBtn.classList.toggle("is-on", s.runtime.demoActive);
 
-    $("demo-scenarios").classList.toggle("hidden", !s.runtime.demoActive);
-    document.querySelectorAll("#demo-scenarios .seg-btn").forEach((b) => {
+    $("demo-bar").classList.toggle("hidden", !s.runtime.demoActive);
+    document.querySelectorAll("#demo-scenarios .subtab").forEach((b) => {
       b.classList.toggle("active", b.dataset.demo === s.runtime.demoScenario);
     });
 
     $("home-kpi-route").textContent = tel?.onJob ? `${tel.origin || "—"} → ${tel.destination || "—"}` : (tel?.countryName || "—");
     $("home-kpi-cargo").textContent = tel?.onJob ? (tel.coach ? (lang === "es" ? "Pasajeros" : "Passengers") : (tel.cargo || "—")) : "—";
-    $("home-kpi-distance").textContent = tel?.remainingKm != null ? fmtDist(tel.remainingKm) : "—";
+    setDistHtml($("home-kpi-distance"), tel?.remainingKm, 0);
     $("home-kpi-truck").textContent = tel?.truck || "—";
 
     const comp = s.summary.completedTrip;
@@ -899,17 +921,14 @@
       $("home-finished-banner").classList.add("hidden");
     }
 
-    $("sys-game").textContent = s.runtime.gameRunning ? (lang === "es" ? "En ejecución" : "Running") : (lang === "es" ? "Cerrado" : "Offline");
-    $("sys-discord").textContent = s.discord.statusLabel;
-
     const activeTheme = (s.themes || []).find((th) => th.id === s.settings.dlcTheme);
     const themeTitle = activeTheme ? (lang === "es" ? activeTheme.nameEs : activeTheme.nameEn) : "Nordic Horizons";
     $("sys-theme-name").textContent = themeTitle;
     $("themes-active-pill").textContent = themeTitle;
 
     $("stat-total-trips").textContent = String(s.summary.totalTrips);
-    $("stat-total-km").textContent = fmtDist(s.summary.totalKm);
-    $("stat-week-km").textContent = fmtDist(s.summary.weekKm);
+    setDistHtml($("stat-total-km"), s.summary.totalKm, 0);
+    setDistHtml($("stat-week-km"), s.summary.weekKm, 0);
     $("stat-countries").textContent = String(s.summary.countriesCount);
 
     const goal = s.settings.monthlyGoal || 0;
@@ -928,10 +947,15 @@
 
   function renderLiveTrip(s) {
     const tel = s.telemetry;
-    $("trip-screen-diag").textContent = s.runtime.screenDiagnostic || "";
-    document.querySelectorAll("#game-screen-group .seg-btn").forEach((b) => {
+    $("trip-screen-hint").title = s.runtime.screenDiagnostic || "";
+    document.querySelectorAll("#game-screen-group .subtab").forEach((b) => {
       b.classList.toggle("active", (b.dataset.screen || "") === (s.runtime.selectedGameScreen || ""));
     });
+
+    const fuelEl = $("trip-val-fuel");
+    const restEl = $("trip-val-rest");
+    fuelEl.classList.remove("warn-text", "danger-text");
+    restEl.classList.remove("warn-text", "danger-text");
 
     if (!tel) {
       $("trip-status-title").textContent = t("trip.waiting");
@@ -939,6 +963,7 @@
       $("trip-dest-city").textContent = "—";
       $("trip-progress-bar").style.width = "0%";
       $("trip-progress-pct").textContent = "0%";
+      $("trip-remaining-pill").textContent = "—";
       $("trip-eta-label").textContent = "ETA —";
       $("trip-val-cargo").textContent = "—";
       $("trip-val-remaining").textContent = "—";
@@ -946,8 +971,8 @@
       $("trip-val-speed").textContent = "—";
       $("trip-val-location").textContent = "—";
       $("trip-val-truck").textContent = "—";
-      $("trip-val-fuel").textContent = "—";
-      $("trip-val-rest").textContent = "—";
+      fuelEl.textContent = "—";
+      restEl.textContent = "—";
       $("trip-val-revenue").textContent = "—";
     } else {
       $("trip-status-title").textContent = s.runtime.gamePhaseLabel;
@@ -956,16 +981,37 @@
       const pct = tel.progress != null ? tel.progress : 0;
       $("trip-progress-bar").style.width = `${pct}%`;
       $("trip-progress-pct").textContent = `${pct}%`;
+      $("trip-remaining-pill").textContent = tel.remainingKm != null ? fmtDist(tel.remainingKm, 0) : "—";
       $("trip-eta-label").textContent = tel.arrivalTime ? `ETA ${tel.arrivalTime}` : "ETA —";
       $("trip-val-cargo").textContent = tel.coach ? (lang === "es" ? "Pasajeros" : "Passengers") : (tel.cargo || "—");
-      $("trip-val-remaining").textContent = tel.remainingKm != null ? fmtDist(tel.remainingKm, 1) : "—";
-      $("trip-val-planned").textContent = tel.plannedKm ? fmtDist(tel.plannedKm, 0) : "—";
-      const spdVal = tel.speedKph != null ? (s.settings.miles ? `${Math.round(tel.speedKph / 1.609344)} mph` : `${tel.speedKph} km/h`) : "—";
-      $("trip-val-speed").textContent = spdVal;
+      setDistHtml($("trip-val-remaining"), tel.remainingKm, 1);
+      setDistHtml($("trip-val-planned"), tel.plannedKm || null, 0);
+      if (tel.speedKph != null) {
+        const spd = s.settings.miles ? Math.round(tel.speedKph / 1.609344) : tel.speedKph;
+        setValueWithUnit($("trip-val-speed"), spd, s.settings.miles ? "mph" : "km/h");
+      } else {
+        $("trip-val-speed").textContent = "—";
+      }
       $("trip-val-location").textContent = [tel.city, tel.countryName].filter(Boolean).join(" · ") || "—";
       $("trip-val-truck").textContent = tel.truck || "—";
-      $("trip-val-fuel").textContent = tel.fuelPercent != null ? `${tel.fuelPercent}% (${tel.fuelLitres ?? "—"} L)` : "—";
-      $("trip-val-rest").textContent = tel.restMinutes != null ? fmtDur(tel.restMinutes * 60) : "—";
+
+      if (tel.fuelPercent != null) {
+        setValueWithUnit(fuelEl, `${tel.fuelPercent}%`, tel.fuelLitres != null ? `(${tel.fuelLitres} L)` : "");
+        const thr = s.settings.fuelThreshold || 15;
+        if (tel.fuelPercent <= Math.max(8, Math.floor(thr * 0.55))) fuelEl.classList.add("danger-text");
+        else if (tel.fuelPercent <= thr) fuelEl.classList.add("warn-text");
+      } else {
+        fuelEl.textContent = "—";
+      }
+
+      if (tel.restMinutes != null) {
+        restEl.textContent = fmtDur(tel.restMinutes * 60);
+        if (tel.restMinutes <= 45) restEl.classList.add("danger-text");
+        else if (tel.restMinutes <= 120) restEl.classList.add("warn-text");
+      } else {
+        restEl.textContent = "—";
+      }
+
       $("trip-val-revenue").textContent = tel.revenue != null ? `€${tel.revenue.toLocaleString()}` : "—";
     }
 
@@ -1006,18 +1052,19 @@
       mapCam.cz = tel.z;
     }
 
-    ctx.fillStyle = "#090c12";
+    ctx.fillStyle = "#0d1016";
     ctx.fillRect(0, 0, w, h);
 
     const scale = 0.0055 * mapCam.zoom;
     const toScreen = (x, z) => [w / 2 + (x - mapCam.cx) * scale, h / 2 + (z - mapCam.cz) * scale];
 
+    // Subtle fine coordinate grid
     const gridStep = 20000;
     const startX = Math.floor((mapCam.cx - (w / 2) / scale) / gridStep) * gridStep;
     const endX = mapCam.cx + (w / 2) / scale;
     const startZ = Math.floor((mapCam.cz - (h / 2) / scale) / gridStep) * gridStep;
     const endZ = mapCam.cz + (h / 2) / scale;
-    ctx.strokeStyle = "rgba(255,255,255,0.035)";
+    ctx.strokeStyle = "rgba(255,255,255,0.028)";
     ctx.lineWidth = 1;
     ctx.beginPath();
     for (let gx = startX; gx <= endX; gx += gridStep) {
@@ -1036,49 +1083,57 @@
     let origPos = null;
     let destPos = null;
 
-    ctx.font = "11px Segoe UI, sans-serif";
     ctx.textBaseline = "middle";
     const labels = [];
     for (const c of cities) {
       const [name, cx, cz] = c;
+      const lower = name.toLowerCase();
       if (tel && tel.onJob) {
-        if (!origPos && name.toLowerCase() === (tel.origin || "").toLowerCase()) origPos = [cx, cz];
-        if (!destPos && name.toLowerCase() === (tel.destination || "").toLowerCase()) destPos = [cx, cz];
+        if (!origPos && lower === (tel.origin || "").toLowerCase()) origPos = [cx, cz];
+        if (!destPos && lower === (tel.destination || "").toLowerCase()) destPos = [cx, cz];
       }
       const [sx, sy] = toScreen(cx, cz);
       if (sx < -40 || sx > w + 40 || sy < -20 || sy > h + 20) continue;
-      ctx.fillStyle = "rgba(180, 195, 218, 0.36)";
+
+      const prio = !!(tel && (name === tel.city || name === tel.origin || name === tel.destination));
+      const major = MAJOR_CITIES.has(lower);
+      ctx.fillStyle = prio ? "rgba(255, 255, 255, 0.85)" : major ? "rgba(195, 208, 228, 0.45)" : "rgba(155, 168, 190, 0.22)";
       ctx.beginPath();
-      ctx.arc(sx, sy, Math.min(3.2, Math.max(1.5, mapCam.zoom * 1.35)), 0, Math.PI * 2);
+      ctx.arc(sx, sy, prio ? 2.8 : major ? 2.1 : 1.4, 0, Math.PI * 2);
       ctx.fill();
-      const prio = tel && (name === tel.city || name === tel.origin || name === tel.destination);
-      if (prio || mapCam.zoom >= 0.85) {
-        labels.push({ name, sx, sy, prio: !!prio });
+
+      if (prio || major || mapCam.zoom >= 1.1) {
+        labels.push({ name, sx, sy, rank: prio ? 2 : major ? 1 : 0 });
       }
     }
-    labels.sort((a, b) => Number(b.prio) - Number(a.prio));
+    labels.sort((a, b) => b.rank - a.rank);
     const placed = [];
     for (const lbl of labels) {
-      const tw = ctx.measureText(lbl.name).width + 10;
-      const th = 15;
+      ctx.font = lbl.rank === 2
+        ? "600 11.5px 'Segoe UI', sans-serif"
+        : lbl.rank === 1
+          ? "500 11px 'Segoe UI', sans-serif"
+          : "400 10px 'Segoe UI', sans-serif";
+      const tw = ctx.measureText(lbl.name).width + 12;
+      const th = 16;
       const lx = lbl.sx + 6;
       const ly = lbl.sy - th / 2;
-      if (!lbl.prio && placed.some((b) => !(lx + tw < b.x || lx > b.x + b.w || ly + th < b.y || ly > b.y + b.h))) continue;
+      if (lbl.rank < 2 && placed.some((b) => !(lx + tw < b.x || lx > b.x + b.w || ly + th < b.y || ly > b.y + b.h))) continue;
       placed.push({ x: lx, y: ly, w: tw, h: th });
-      ctx.fillStyle = lbl.prio ? "rgba(255, 255, 255, 0.94)" : "rgba(218, 226, 240, 0.72)";
+      ctx.fillStyle = lbl.rank === 2 ? "#ffffff" : lbl.rank === 1 ? "rgba(218, 226, 238, 0.76)" : "rgba(165, 176, 194, 0.48)";
       ctx.fillText(lbl.name, lbl.sx + 6, lbl.sy);
     }
 
-    const accent = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#6cb4f0";
-    const warm = getComputedStyle(document.documentElement).getPropertyValue("--warm").trim() || "#e5a93c";
+    const accent = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#eab338";
+    const warm = getComputedStyle(document.documentElement).getPropertyValue("--warm").trim() || "#6cb4f0";
 
     if (tel && tel.onJob && destPos) {
       const [dx, dy] = toScreen(destPos[0], destPos[1]);
       const [tx, ty] = toScreen(tel.x, tel.z);
       ctx.save();
-      ctx.setLineDash([5, 5]);
-      ctx.strokeStyle = hexToRgba(warm, 0.68);
-      ctx.lineWidth = 2;
+      ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = hexToRgba(warm, 0.72);
+      ctx.lineWidth = 1.6;
       ctx.beginPath();
       ctx.moveTo(tx, ty);
       ctx.lineTo(dx, dy);
@@ -1087,22 +1142,22 @@
 
       ctx.fillStyle = warm;
       ctx.beginPath();
-      ctx.arc(dx, dy, 5.5, 0, Math.PI * 2);
+      ctx.arc(dx, dy, 4.5, 0, Math.PI * 2);
       ctx.fill();
     }
 
     if (tel) {
       const [tx, ty] = toScreen(tel.x, tel.z);
-      ctx.fillStyle = hexToRgba(accent, 0.28);
+      ctx.fillStyle = hexToRgba(accent, 0.24);
       ctx.beginPath();
-      ctx.arc(tx, ty, 13, 0, Math.PI * 2);
+      ctx.arc(tx, ty, 11, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = accent;
       ctx.beginPath();
-      ctx.arc(tx, ty, 5.5, 0, Math.PI * 2);
+      ctx.arc(tx, ty, 4.5, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = "#090c12";
-      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = "#0d1016";
+      ctx.lineWidth = 1.4;
       ctx.stroke();
     }
 
@@ -1153,27 +1208,33 @@
 
       const tdFav = document.createElement("td");
       tdFav.textContent = e.favorite ? "★" : "";
-      tdFav.style.color = "var(--warm)";
+      tdFav.style.color = "var(--accent)";
 
       const tdRoute = document.createElement("td");
       tdRoute.textContent = e.origin && e.destination ? `${e.origin} → ${e.destination}` : (e.origin || t("journal.free"));
 
       const tdCargo = document.createElement("td");
-      tdCargo.textContent = e.journeyType === "coach" ? t("demo.coach") : (e.cargo || t("journal.free"));
+      const tag = document.createElement("span");
+      tag.className = "type-tag";
+      tag.textContent = e.journeyType === "coach" ? t("demo.coach") : e.cargo ? t("demo.job") : t("demo.roam");
+      tdCargo.append(tag, document.createTextNode(e.journeyType === "coach" ? t("journal.coaches") : (e.cargo || t("journal.free"))));
 
       const tdKm = document.createElement("td");
-      tdKm.className = "mono";
-      tdKm.textContent = fmtDist(e.km, 1);
+      tdKm.className = "num";
+      setDistHtml(tdKm, e.km, 1);
 
       const tdDur = document.createElement("td");
-      tdDur.className = "mono";
+      tdDur.className = "num";
       tdDur.textContent = fmtDur(e.drivingSeconds);
 
       const tdRes = document.createElement("td");
-      tdRes.textContent = e.result === "delivered" ? t("journal.delivered") : e.result === "cancelled" ? t("journal.cancelled") : t("journal.ended");
+      const badge = document.createElement("span");
+      badge.className = "res-badge " + (e.result === "delivered" ? "ok" : e.result === "cancelled" ? "cancel" : "end");
+      badge.textContent = e.result === "delivered" ? t("journal.delivered") : e.result === "cancelled" ? t("journal.cancelled") : t("journal.ended");
+      tdRes.appendChild(badge);
 
       const tdDate = document.createElement("td");
-      tdDate.className = "mono small";
+      tdDate.className = "num small muted";
       const dt = e.finished || e.started;
       tdDate.textContent = dt ? new Date(dt).toLocaleDateString() : "—";
 
@@ -1228,7 +1289,7 @@
     const plotW = w - padL - padR;
     const plotH = h - padT - padB;
     const barW = Math.max(8, (plotW / Math.max(1, series.length)) - 6);
-    const accent = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#6cb4f0";
+    const accent = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#eab338";
 
     series.forEach((d, idx) => {
       const x = padL + idx * (plotW / series.length) + 3;
@@ -1257,7 +1318,7 @@
         const row = document.createElement("div");
         row.className = "rank-row";
         const a = document.createElement("span"); a.textContent = labelFn(item);
-        const b = document.createElement("span"); b.className = "mono"; b.textContent = valFn(item);
+        const b = document.createElement("span"); b.className = "num"; b.textContent = valFn(item);
         row.append(a, b);
         host.appendChild(row);
       });
@@ -1300,8 +1361,8 @@
   function syncEditorInputsFromState() {
     if (!state) return;
     const s = state.settings;
-    document.querySelectorAll("#editor-mode-group .seg-btn").forEach((b) => b.classList.toggle("active", b.dataset.mode === s.discordMode));
-    document.querySelectorAll("#editor-dlang-group .seg-btn").forEach((b) => b.classList.toggle("active", b.dataset.dlang === state.discordLanguage));
+    document.querySelectorAll("#editor-mode-group .subtab").forEach((b) => b.classList.toggle("active", b.dataset.mode === s.discordMode));
+    document.querySelectorAll("#editor-dlang-group .subtab").forEach((b) => b.classList.toggle("active", b.dataset.dlang === state.discordLanguage));
     $("ed-showCargo").checked = !!s.showCargo;
     $("ed-showRoute").checked = !!s.showRoute;
     $("ed-showCity").checked = !!s.showCity;
@@ -1320,8 +1381,8 @@
   }
 
   function syncEditorPresenceSide(s) {
-    document.querySelectorAll("#editor-mode-group .seg-btn").forEach((b) => b.classList.toggle("active", b.dataset.mode === s.settings.discordMode));
-    document.querySelectorAll("#editor-dlang-group .seg-btn").forEach((b) => b.classList.toggle("active", b.dataset.dlang === s.discordLanguage));
+    document.querySelectorAll("#editor-mode-group .subtab").forEach((b) => b.classList.toggle("active", b.dataset.mode === s.settings.discordMode));
+    document.querySelectorAll("#editor-dlang-group .subtab").forEach((b) => b.classList.toggle("active", b.dataset.dlang === s.discordLanguage));
   }
 
   function saveTemplatesFromEditor() {
@@ -1376,7 +1437,11 @@
   function renderThemes(s) {
     const grid = $("theme-grid");
     grid.replaceChildren();
-    const list = s.themes || [];
+    const list = (s.themes || []).filter((th) => {
+      if (themeFilter === "cached") return !!(th.isDefault || th.cached);
+      if (themeFilter === "online") return !(th.isDefault || th.cached);
+      return true;
+    });
     const activeId = s.settings.dlcTheme;
 
     list.forEach((th) => {
@@ -1384,7 +1449,7 @@
       card.type = "button";
       card.className = "theme-card" + (th.id === activeId ? " active" : "");
       card.onclick = async () => {
-        applyTheme(th.id, list);
+        applyTheme(th.id, s.themes || []);
         await saveConfig({ dlcTheme: th.id });
         showToast((lang === "es" ? th.nameEs : th.nameEn) + (lang === "es" ? " aplicado" : " applied"));
       };
@@ -1392,41 +1457,51 @@
       const thumb = document.createElement("div");
       thumb.className = "theme-thumb";
       const img = document.createElement("img");
-      img.loading = "lazy";
       img.alt = th.nameEn;
       img.src = withToken(`/api/theme-art/${encodeURIComponent(th.id)}`);
       const badge = document.createElement("span");
       badge.className = "theme-badge";
       badge.textContent = th.badge;
       thumb.append(img, badge);
+
       if (th.id === activeId) {
-        const tag = document.createElement("span");
-        tag.className = "theme-active-tag";
-        tag.textContent = lang === "es" ? "ACTIVO" : "ACTIVE";
-        thumb.appendChild(tag);
+        const check = document.createElement("span");
+        check.className = "theme-active-check";
+        check.innerHTML = `<svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5L6.5 11.5L12.5 5"/></svg>`;
+        thumb.appendChild(check);
       }
 
       const body = document.createElement("div");
       body.className = "theme-body";
+
       const headLine = document.createElement("div");
       headLine.className = "theme-head-line";
-      const tTag = document.createElement("div");
-      tTag.className = "theme-tag";
-      tTag.style.color = th.accent;
-      tTag.textContent = lang === "es" ? th.tagEs : th.tagEn;
-      const swatch = document.createElement("span");
-      swatch.className = "theme-swatch";
-      swatch.style.background = th.accent;
-      headLine.append(tTag, swatch);
-
       const tName = document.createElement("div");
       tName.className = "theme-name";
       tName.textContent = lang === "es" ? th.nameEs : th.nameEn;
+
+      const statusDot = document.createElement("span");
+      const ready = !!(th.isDefault || th.cached);
+      statusDot.className = "theme-dot " + (ready ? "ready" : "online");
+      statusDot.title = ready
+        ? (lang === "es" ? "Disponible sin conexión" : "Ready offline")
+        : (lang === "es" ? "Se descarga y guarda al aplicar" : "Downloads & caches on select");
+      headLine.append(tName, statusDot);
+
+      const metaRow = document.createElement("div");
+      metaRow.className = "theme-meta-row";
+      const swatch = document.createElement("span");
+      swatch.className = "theme-dot";
+      swatch.style.background = th.accent;
+      const tTag = document.createElement("span");
+      tTag.textContent = lang === "es" ? th.tagEs : th.tagEn;
+      metaRow.append(swatch, tTag);
+
       const tDesc = document.createElement("div");
       tDesc.className = "theme-desc";
       tDesc.textContent = lang === "es" ? th.descEs : th.descEn;
 
-      body.append(headLine, tName, tDesc);
+      body.append(headLine, metaRow, tDesc);
       card.append(thumb, body);
       grid.appendChild(card);
     });
@@ -1436,8 +1511,8 @@
   function syncSettingsFromState(s) {
     const st = s.settings;
     const rt = s.runtime;
-    document.querySelectorAll("#set-miles .seg-btn").forEach((b) => b.classList.toggle("active", b.dataset.val === String(!!st.miles)));
-    document.querySelectorAll("#set-clock12 .seg-btn").forEach((b) => b.classList.toggle("active", b.dataset.val === String(!!st.clock12)));
+    document.querySelectorAll("#set-miles .subtab").forEach((b) => b.classList.toggle("active", b.dataset.val === String(!!st.miles)));
+    document.querySelectorAll("#set-clock12 .subtab").forEach((b) => b.classList.toggle("active", b.dataset.val === String(!!st.clock12)));
     $("set-closeToTray").checked = !!st.closeToTray;
     $("set-startsWithWindows").checked = !!st.startsWithWindows;
     $("set-lowPower").checked = !!st.lowPower;
@@ -1515,7 +1590,8 @@
   }
 
   function wireEvents() {
-    document.querySelectorAll(".dock-tile").forEach((btn) => {
+    $("brand-home-btn").onclick = () => switchTab("home");
+    document.querySelectorAll(".nav-tab, .nav-util").forEach((btn) => {
       btn.onclick = () => switchTab(btn.dataset.tab);
     });
     window.addEventListener("keydown", (ev) => {
@@ -1523,30 +1599,35 @@
       const map = { "1": "home", "2": "trip", "3": "journal", "4": "editor", "5": "themes" };
       if (map[ev.key]) { ev.preventDefault(); switchTab(map[ev.key]); }
     });
+
     $("mini-status-btn").onclick = () => switchTab(state?.telemetry ? "trip" : "home");
+    $("hero-route-plate").onclick = () => switchTab("trip");
     $("sys-theme").onclick = () => switchTab("themes");
+    $("home-discord-card").onclick = () => switchTab("editor");
+    $("btn-home-edit-status").onclick = () => switchTab("editor");
+    $("home-logbook-card").onclick = () => switchTab("journal");
+    $("btn-home-open-logbook").onclick = () => switchTab("journal");
+    $("btn-open-journal-from-home").onclick = () => switchTab("journal");
+
     $("btn-quit").onclick = () => action("quit");
     $("btn-tray").onclick = () => action("hideToTray");
-
-    document.querySelectorAll(".lang-btn").forEach((btn) => {
-      btn.onclick = async () => {
-        lang = btn.dataset.lang;
-        applyTranslations();
-        if (state) updateState({ ...state, language: lang });
-        await saveConfig({ language: lang });
-      };
-    });
+    $("btn-lang-toggle").onclick = async () => {
+      lang = lang === "en" ? "es" : "en";
+      applyTranslations();
+      if (state) updateState({ ...state, language: lang });
+      await saveConfig({ language: lang });
+    };
 
     $("btn-toggle-share").onclick = () => action("toggleSharing");
     $("btn-pause-15").onclick = () => action("pause15");
     $("btn-pause-60").onclick = () => action("pause60");
-    $("btn-private-dest").onclick = () => action("togglePrivateDestination");
-    $("btn-discreet").onclick = () => action("toggleDiscreet");
+    $("chk-private-dest").onchange = () => action("togglePrivateDestination");
+    $("chk-discreet").onchange = () => action("toggleDiscreet");
     $("btn-demo").onclick = () => action("toggleDemo", { scenario: state?.runtime?.demoScenario || "job" });
-    document.querySelectorAll("#demo-scenarios .seg-btn").forEach((btn) => {
+    $("btn-stop-demo-bar").onclick = () => action("toggleDemo", { scenario: state?.runtime?.demoScenario || "job" });
+    document.querySelectorAll("#demo-scenarios .subtab").forEach((btn) => {
       btn.onclick = () => action("setDemoScenario", { scenario: btn.dataset.demo });
     });
-    $("btn-open-journal-from-home").onclick = () => switchTab("journal");
 
     $("btn-map-center").onclick = () => { mapCam.follow = true; drawLiveMap(); };
     $("btn-map-zoom-in").onclick = () => { mapCam.zoom = Math.min(8, mapCam.zoom * 1.35); drawLiveMap(); };
@@ -1574,7 +1655,7 @@
     });
     window.addEventListener("mouseup", () => { mapCam.dragging = false; });
 
-    document.querySelectorAll("#game-screen-group .seg-btn").forEach((b) => {
+    document.querySelectorAll("#game-screen-group .subtab").forEach((b) => {
       b.onclick = () => action("setGameScreen", { screen: b.dataset.screen || "" });
     });
 
@@ -1584,6 +1665,7 @@
         journalView = b.dataset.jview;
         journalPage = 1;
         document.querySelectorAll("[data-jview]").forEach((x) => x.classList.toggle("active", x === b));
+        $("journal-toolbar").classList.toggle("hidden", journalView === "analytics");
         $("journal-list-view").classList.toggle("hidden", journalView === "analytics");
         $("journal-analytics-view").classList.toggle("hidden", journalView !== "analytics");
         $("journal-detail").classList.add("hidden");
@@ -1627,11 +1709,19 @@
     };
 
     // Status Editor
+    document.querySelectorAll("#editor-view-tabs .subtab").forEach((b) => {
+      b.onclick = () => {
+        editorView = b.dataset.eview;
+        document.querySelectorAll("#editor-view-tabs .subtab").forEach((x) => x.classList.toggle("active", x === b));
+        $("ed-view-quick").classList.toggle("hidden", editorView !== "quick");
+        $("ed-view-custom").classList.toggle("hidden", editorView !== "custom");
+      };
+    });
     $("btn-reset-templates").onclick = () => action("resetTemplates");
-    document.querySelectorAll("#editor-mode-group .seg-btn").forEach((b) => {
+    document.querySelectorAll("#editor-mode-group .subtab").forEach((b) => {
       b.onclick = () => action("switchDiscordProfile", { mode: b.dataset.mode });
     });
-    document.querySelectorAll("#editor-dlang-group .seg-btn").forEach((b) => {
+    document.querySelectorAll("#editor-dlang-group .subtab").forEach((b) => {
       b.onclick = async () => {
         await saveConfig({ discordLanguage: b.dataset.dlang });
         setTimeout(triggerPreview, 120);
@@ -1653,10 +1743,10 @@
       $("ed-custom-body").classList.toggle("hidden", !$("ed-useCustom").checked);
       saveTemplatesFromEditor();
     };
-    document.querySelectorAll("#ed-stage-tabs .seg-btn").forEach((b) => {
+    document.querySelectorAll("#ed-stage-tabs .subtab").forEach((b) => {
       b.onclick = () => {
         editorStage = Number(b.dataset.stage || "1");
-        document.querySelectorAll("#ed-stage-tabs .seg-btn").forEach((x) => x.classList.toggle("active", x === b));
+        document.querySelectorAll("#ed-stage-tabs .subtab").forEach((x) => x.classList.toggle("active", x === b));
         syncEditorInputsFromState();
         triggerPreview();
       };
@@ -1679,11 +1769,20 @@
       $(id).oninput = saveTemplatesFromEditor;
     });
 
+    // Themes filter
+    document.querySelectorAll("#theme-filter-tabs .subtab").forEach((b) => {
+      b.onclick = () => {
+        themeFilter = b.dataset.tfilter || "all";
+        document.querySelectorAll("#theme-filter-tabs .subtab").forEach((x) => x.classList.toggle("active", x === b));
+        if (state) renderThemes(state);
+      };
+    });
+
     // Settings subtabs
-    document.querySelectorAll("#settings-subtabs .seg-btn").forEach((b) => {
+    document.querySelectorAll("#settings-subtabs .subtab").forEach((b) => {
       b.onclick = () => {
         const view = b.dataset.sview;
-        document.querySelectorAll("#settings-subtabs .seg-btn").forEach((x) => x.classList.toggle("active", x === b));
+        document.querySelectorAll("#settings-subtabs .subtab").forEach((x) => x.classList.toggle("active", x === b));
         ["general", "privacy", "obs", "data"].forEach((sec) => {
           $(`set-sec-${sec}`).classList.toggle("hidden", sec !== view);
         });
@@ -1691,10 +1790,10 @@
       };
     });
 
-    document.querySelectorAll("#set-miles .seg-btn").forEach((b) => {
+    document.querySelectorAll("#set-miles .subtab").forEach((b) => {
       b.onclick = () => saveConfig({ miles: b.dataset.val === "true" });
     });
-    document.querySelectorAll("#set-clock12 .seg-btn").forEach((b) => {
+    document.querySelectorAll("#set-clock12 .subtab").forEach((b) => {
       b.onclick = () => saveConfig({ clock12: b.dataset.val === "true" });
     });
     const simpleSetChecks = [
@@ -1796,11 +1895,12 @@
   async function init() {
     wireEvents();
     applyTranslations();
-    applyTheme("nordic", []);
     try {
       const initial = await apiGet("/api/state");
       updateState(initial);
-    } catch { }
+    } catch {
+      applyTheme("nordic", []);
+    }
     startSse();
   }
 
