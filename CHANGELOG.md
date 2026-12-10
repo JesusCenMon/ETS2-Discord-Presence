@@ -2,6 +2,11 @@
 
 [Español](docs/CHANGELOG.es.md) · [Back to the project](README.md)
 
+## v1.1.0 · 2026-12-10
+
+- **Authentic ETS2 1.50+ UI Language:** Redesigned the entire interface to feel native to modern Euro Truck Simulator 2 rather than a rounded glassmorphism app: Top Status Bar with live connection chip and quick controls, full-width open menu background scene on Home, flat angular cards (`2px` corners) with accent bars, DRIVE-style main control button, Route Advisor telemetry strip, and Bottom Navigation Dock (`Alt+1..5`).
+- **ETS2 Trucking Accent Palettes:** Switched Nordic Horizons to classic ETS2 amber (`#f0a828`) over dark Nordic steel and sharpened per-theme color identities across all 13 official SCS expansion backgrounds.
+
 ## v1.0.1 · 2026-12-09
 
 - **Cleaner Navigation & Less Clutter:** Renamed **DLC Themes** to **Themes**, removed the **Replays** tab and inline recorder controls from the UI, streamlined Home actions & overview stats, and collapsed custom template inputs cleanly in Status Editor until enabled.

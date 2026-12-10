@@ -158,7 +158,7 @@ internal sealed partial class MainForm
     private string ScreenDiagnostic() => selectedGameScreen is { } manual
         ? L("Actividad elegida manualmente: ", "Manually selected activity: ") + PresenceFormatter.ScreenTitle(manual, lastVehicleWasCoach, English)
         : demoUntil > DateTimeOffset.UtcNow || replayOpen
-        ? L("La detección está detenida durante ejemplos y repeticiones locales.", "Detection is stopped during local demos and replays.")
+        ? L("La detección está pausada durante la demo local.", "Detection is paused during local demo previews.")
         : !(preferences.Features.RecognizeMap ?? preferences.Features.RecognizeGameScreens)
         && !(preferences.Features.RecognizePhoto ?? preferences.Features.RecognizeGameScreens)
         ? L("Detección desactivada en Ajustes.", "Detection disabled in Settings.")

@@ -127,7 +127,7 @@ public sealed class WebUiAndThemeTests
             var exit = StartupDiagnostics.Run(["--self-test", "--diagnostics-json", "--output", temp]);
             Assert.Equal(0, exit);
             var doc = JsonDocument.Parse(File.ReadAllText(temp)).RootElement;
-            Assert.Equal("1.0.1", doc.GetProperty("version").GetString());
+            Assert.Equal("1.1.0", doc.GetProperty("version").GetString());
             Assert.True(doc.GetProperty("dataAvailable").GetBoolean());
             Assert.True(doc.GetProperty("resources").GetProperty("nordic-cover.jpg").GetBoolean());
             Assert.True(doc.GetProperty("resources").GetProperty("logo.png").GetBoolean());

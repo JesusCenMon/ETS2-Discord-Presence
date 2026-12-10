@@ -31,18 +31,20 @@
       "nav.help": "Help",
       "nav.about": "About",
       "nav.quit": "Quit App",
-      "top.tray": "Hide to Tray",
+      "top.tray": "Tray",
       "home.eyebrow": "DISCORD RICH PRESENCE",
-      "home.cardHeading": "Live Presence",
-      "home.demoScenario": "Demo:",
-      "home.lastCompleted": "COMPLETED TRIP",
+      "home.activeSession": "CURRENT SESSION",
+      "home.cardHeading": "DISCORD RICH PRESENCE",
+      "home.controlsHeading": "DISPATCH CONTROLS",
+      "home.demoScenario": "DEMO",
+      "home.lastCompleted": "COMPLETED DELIVERY",
       "home.viewJournal": "Open Journal",
       "home.systemEyebrow": "OVERVIEW",
-      "home.summaryHeading": "Status & Logbook",
-      "home.monthlyGoal": "Monthly goal",
+      "home.summaryHeading": "DRIVER LOGBOOK",
+      "home.monthlyGoal": "MONTHLY TARGET",
       "action.pauseShare": "Pause Presence",
       "action.resumeShare": "Resume Presence",
-      "action.pause15": "15m",
+      "action.pause15": "Pause 15m",
       "action.pause60": "1h",
       "action.hideDest": "Hide Destination",
       "action.showDest": "Show Destination",
@@ -50,8 +52,8 @@
       "action.demo": "Try 1m Demo",
       "action.stopDemo": "Stop Demo",
       "demo.job": "Freight",
-      "demo.roam": "Free Roam",
-      "demo.coach": "Coaches",
+      "demo.roam": "Roam",
+      "demo.coach": "Coach",
       "demo.paused": "Paused",
       "kpi.route": "Route",
       "kpi.cargo": "Cargo",
@@ -59,7 +61,7 @@
       "kpi.truck": "Vehicle",
       "sys.game": "ETS2",
       "sys.discord": "Discord",
-      "sys.theme": "Theme",
+      "sys.theme": "MENU BACKGROUND",
       "stat.trips": "Trips",
       "stat.totalKm": "Total distance",
       "stat.weekKm": "This week",
@@ -156,7 +158,7 @@
       "ed.tip": "Empty variables separated by · are automatically omitted.",
       "themes.eyebrow": "OFFICIAL ETS2 ARTWORK",
       "themes.heading": "Themes",
-      "themes.sub": "Each theme changes the full backdrop, frosted glass atmosphere, and accent color across the app.",
+      "themes.sub": "Each theme updates the full-screen ETS2 menu background, panel atmosphere, and accent color across the app.",
       "set.eyebrow": "PREFERENCES",
       "set.heading": "Settings",
       "set.tabGeneral": "General",
@@ -260,18 +262,20 @@
       "nav.help": "Ayuda",
       "nav.about": "Acerca de",
       "nav.quit": "Salir",
-      "top.tray": "Minimizar a bandeja",
+      "top.tray": "Bandeja",
       "home.eyebrow": "DISCORD RICH PRESENCE",
-      "home.cardHeading": "Presencia en vivo",
-      "home.demoScenario": "Demo:",
-      "home.lastCompleted": "VIAJE COMPLETADO",
+      "home.activeSession": "SESIÓN ACTUAL",
+      "home.cardHeading": "DISCORD RICH PRESENCE",
+      "home.controlsHeading": "CONTROL DE DESPACHO",
+      "home.demoScenario": "DEMO",
+      "home.lastCompleted": "ENTREGA COMPLETADA",
       "home.viewJournal": "Abrir Diario",
       "home.systemEyebrow": "RESUMEN",
-      "home.summaryHeading": "Estado y bitácora",
-      "home.monthlyGoal": "Meta mensual",
+      "home.summaryHeading": "BITÁCORA DEL CONDUCTOR",
+      "home.monthlyGoal": "META MENSUAL",
       "action.pauseShare": "Pausar presencia",
       "action.resumeShare": "Reanudar presencia",
-      "action.pause15": "15m",
+      "action.pause15": "Pausar 15m",
       "action.pause60": "1h",
       "action.hideDest": "Ocultar destino",
       "action.showDest": "Mostrar destino",
@@ -279,16 +283,16 @@
       "action.demo": "Probar demo 1m",
       "action.stopDemo": "Detener demo",
       "demo.job": "Carga",
-      "demo.roam": "Conducción libre",
-      "demo.coach": "Autocares",
-      "demo.paused": "En pausa",
+      "demo.roam": "Libre",
+      "demo.coach": "Autocar",
+      "demo.paused": "Pausa",
       "kpi.route": "Ruta",
       "kpi.cargo": "Carga",
       "kpi.distance": "Restante",
       "kpi.truck": "Vehículo",
       "sys.game": "ETS2",
       "sys.discord": "Discord",
-      "sys.theme": "Tema",
+      "sys.theme": "FONDO DEL MENÚ",
       "stat.trips": "Viajes",
       "stat.totalKm": "Distancia total",
       "stat.weekKm": "Esta semana",
@@ -385,7 +389,7 @@
       "ed.tip": "Las variables vacías separadas por · se ocultan automáticamente.",
       "themes.eyebrow": "ARTE OFICIAL DE ETS2",
       "themes.heading": "Temas",
-      "themes.sub": "Cada tema cambia el fondo completo, la atmósfera translúcida y el color de acento de toda la aplicación.",
+      "themes.sub": "Cada tema cambia el fondo completo del menú de ETS2, el tono de los paneles y el color de acento de toda la aplicación.",
       "set.eyebrow": "PREFERENCIAS",
       "set.heading": "Ajustes",
       "set.tabGeneral": "General",
@@ -659,7 +663,7 @@
     document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => {
       el.setAttribute("placeholder", t(el.getAttribute("data-i18n-placeholder")));
     });
-    const navBtn = document.querySelector(`.nav-item[data-tab="${currentTab}"] span`);
+    const navBtn = document.querySelector(`.dock-tile[data-tab="${currentTab}"] span`);
     if (navBtn) $("page-title").textContent = navBtn.textContent;
     document.querySelectorAll(".lang-btn").forEach((b) => b.classList.toggle("active", b.dataset.lang === lang));
     renderStaticHelp();
@@ -720,9 +724,9 @@
 
   function switchTab(tab) {
     currentTab = tab;
-    document.querySelectorAll(".nav-item").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
+    document.querySelectorAll(".dock-tile").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
     document.querySelectorAll(".tab-panel").forEach((p) => p.classList.toggle("active", p.id === `tab-${tab}`));
-    const navBtn = document.querySelector(`.nav-item[data-tab="${tab}"] span`);
+    const navBtn = document.querySelector(`.dock-tile[data-tab="${tab}"] span`);
     if (navBtn) $("page-title").textContent = navBtn.textContent;
 
     if (tab === "trip") {
@@ -753,8 +757,8 @@
     document.body.classList.toggle("high-contrast", !!next.settings.highContrast);
     document.body.classList.toggle("reduce-motion", !!next.settings.reduceMotion);
 
-    $("brand-version").textContent = `v${next.version || "1.0.1"}`;
-    $("about-version").textContent = `v${next.version || "1.0.1"} · Automatic Discord Presence · Local-only telemetry`;
+    $("brand-version").textContent = `v${next.version || "1.1.0"}`;
+    $("about-version").textContent = `v${next.version || "1.1.0"} · Automatic Discord Presence · Local-only telemetry`;
     $("about-logo-img").src = withToken("/api/discord-art/logo.png");
     $("top-phase-pill").textContent = next.runtime.gamePhaseLabel || "";
 
@@ -818,7 +822,7 @@
 
   function renderSidebarMini(s) {
     const dot = $("mini-dot");
-    dot.className = "dot " + (s.discord.status === "connected" ? "ok" : s.discord.status === "reconnecting" ? "warn" : "");
+    dot.className = "led " + (s.discord.status === "connected" ? "ok" : s.discord.status === "reconnecting" ? "warn" : "");
     $("mini-title").textContent = s.telemetry
       ? (s.telemetry.onJob ? `${s.telemetry.origin || "?"} → ${s.telemetry.destination || "?"}` : (s.telemetry.countryName || s.runtime.gamePhaseLabel))
       : `ETS2 · ${s.runtime.gamePhaseLabel}`;
@@ -827,8 +831,27 @@
 
   function renderHome(s) {
     const dot = $("home-discord-dot");
-    dot.className = "dot " + (s.discord.status === "connected" ? "ok" : s.discord.status === "reconnecting" ? "warn" : "");
+    dot.className = "led " + (s.discord.status === "connected" ? "ok" : s.discord.status === "reconnecting" ? "warn" : "");
     $("home-discord-label").textContent = s.discord.statusLabel;
+
+    const tel = s.telemetry;
+    if (tel && tel.onJob) {
+      $("hero-plate-route").textContent = `${tel.origin || "—"} → ${tel.destination || "—"}`;
+      const parts = [
+        tel.coach ? (lang === "es" ? "Autocar" : "Coach") : tel.cargo,
+        tel.remainingKm != null ? fmtDist(tel.remainingKm) : null,
+        tel.truck || null
+      ].filter(Boolean);
+      $("hero-plate-sub").textContent = parts.join(" · ");
+    } else if (tel) {
+      $("hero-plate-route").textContent = tel.countryName || "Euro Truck Simulator 2";
+      $("hero-plate-sub").textContent = [tel.city, tel.truck].filter(Boolean).join(" · ") || s.runtime.gamePhaseLabel;
+    } else {
+      $("hero-plate-route").textContent = "Euro Truck Simulator 2";
+      $("hero-plate-sub").textContent = lang === "es"
+        ? "Listo para telemetría · Conexión automática con Discord"
+        : "Ready for telemetry · Automatic Discord IPC";
+    }
 
     $("home-card-app").textContent = s.presence.activityName || "Euro Truck Simulator 2";
     $("home-card-details").textContent = s.presence.details || (lang === "es" ? "Sin sesión activa" : "No active session yet");
@@ -863,7 +886,6 @@
       b.classList.toggle("active", b.dataset.demo === s.runtime.demoScenario);
     });
 
-    const tel = s.telemetry;
     $("home-kpi-route").textContent = tel?.onJob ? `${tel.origin || "—"} → ${tel.destination || "—"}` : (tel?.countryName || "—");
     $("home-kpi-cargo").textContent = tel?.onJob ? (tel.coach ? (lang === "es" ? "Pasajeros" : "Passengers") : (tel.cargo || "—")) : "—";
     $("home-kpi-distance").textContent = tel?.remainingKm != null ? fmtDist(tel.remainingKm) : "—";
@@ -882,7 +904,7 @@
 
     const activeTheme = (s.themes || []).find((th) => th.id === s.settings.dlcTheme);
     const themeTitle = activeTheme ? (lang === "es" ? activeTheme.nameEs : activeTheme.nameEn) : "Nordic Horizons";
-    $("sys-theme").textContent = themeTitle;
+    $("sys-theme-name").textContent = themeTitle;
     $("themes-active-pill").textContent = themeTitle;
 
     $("stat-total-trips").textContent = String(s.summary.totalTrips);
@@ -1493,8 +1515,13 @@
   }
 
   function wireEvents() {
-    document.querySelectorAll(".nav-item").forEach((btn) => {
+    document.querySelectorAll(".dock-tile").forEach((btn) => {
       btn.onclick = () => switchTab(btn.dataset.tab);
+    });
+    window.addEventListener("keydown", (ev) => {
+      if (!ev.altKey || ev.ctrlKey || ev.metaKey) return;
+      const map = { "1": "home", "2": "trip", "3": "journal", "4": "editor", "5": "themes" };
+      if (map[ev.key]) { ev.preventDefault(); switchTab(map[ev.key]); }
     });
     $("mini-status-btn").onclick = () => switchTab(state?.telemetry ? "trip" : "home");
     $("sys-theme").onclick = () => switchTab("themes");

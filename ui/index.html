@@ -13,812 +13,774 @@
   <div class="scrim"></div>
 
   <div class="shell">
-    <aside class="sidebar">
-      <div class="brand">
-        <div class="brand-logo" aria-hidden="true">
-          <svg viewBox="0 0 64 64" width="34" height="34" fill="none">
-            <polygon points="32,4 57,18.5 57,45.5 32,60 7,45.5 7,18.5" fill="#111622" stroke="url(#ets2Rim)" stroke-width="2.4" />
-            <defs>
-              <linearGradient id="ets2Rim" x1="10" y1="8" x2="54" y2="56" gradientUnits="userSpaceOnUse">
-                <stop offset="0%" stop-color="#e5a93c" />
-                <stop offset="55%" stop-color="#6cb4f0" />
-                <stop offset="100%" stop-color="#3c4c68" />
-              </linearGradient>
-            </defs>
-            <path d="M16 42L24 53H40L48 42H16Z" fill="#182030" />
-            <rect x="30.5" y="43.5" width="3" height="6" rx="1" fill="#e5a93c" />
-            <rect x="20" y="18" width="24" height="19" rx="3" fill="#e8edf5" />
-            <rect x="23" y="21" width="18" height="7" rx="1.5" fill="#141b28" />
-            <rect x="22" y="32.5" width="4.5" height="2.4" rx="1" fill="#e5a93c" />
-            <rect x="37.5" y="32.5" width="4.5" height="2.4" rx="1" fill="#e5a93c" />
-            <rect x="28" y="32.5" width="8" height="2.2" rx="1" fill="#3a4559" />
-            <rect x="21" y="38.5" width="5" height="3.5" rx="1" fill="#1a2232" />
-            <rect x="38" y="38.5" width="5" height="3.5" rx="1" fill="#1a2232" />
+    <!-- ETS2 1.50+ STYLE TOP STATUS BAR -->
+    <header class="status-bar">
+      <div class="sb-left">
+        <div class="brand-emblem" aria-hidden="true">
+          <svg viewBox="0 0 64 64" width="28" height="28" fill="none">
+            <polygon points="32,4 57,18.5 57,45.5 32,60 7,45.5 7,18.5" fill="#131720" stroke="#f0a828" stroke-width="2.6" />
+            <path d="M16 42L24 53H40L48 42H16Z" fill="#1c222e" />
+            <rect x="30.5" y="43.5" width="3" height="6" fill="#f0a828" />
+            <rect x="20" y="18" width="24" height="19" rx="2" fill="#edf1f7" />
+            <rect x="23" y="21" width="18" height="7" fill="#141820" />
+            <rect x="22" y="32.5" width="4.5" height="2.4" fill="#f0a828" />
+            <rect x="37.5" y="32.5" width="4.5" height="2.4" fill="#f0a828" />
+            <rect x="28" y="32.5" width="8" height="2.2" fill="#3a4354" />
           </svg>
         </div>
-        <div class="brand-text">
-          <div class="brand-title">ETS2 <span class="brand-sub">PRESENCE</span></div>
-          <div class="brand-version mono" id="brand-version">v1.0.1</div>
+        <div class="brand-lockup">
+          <span class="brand-name">ETS2 <span class="brand-accent">PRESENCE</span></span>
+          <span class="brand-ver mono" id="brand-version">v1.1.0</span>
         </div>
+        <div class="sb-div"></div>
+        <span class="sb-section-title" id="page-title">HOME</span>
+        <span class="sb-tag mono" id="top-phase-pill">WAITING FOR ETS2</span>
       </div>
 
-      <nav class="nav" id="main-nav" aria-label="Primary navigation">
-        <button class="nav-item active" data-tab="home">
-          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M9.5 20v-6h5v6"/></svg>
-          <span data-i18n="nav.home">Home</span>
-        </button>
-        <button class="nav-item" data-tab="trip">
-          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6-5.5-6-10.5a6 6 0 1 1 12 0C18 15.5 12 21 12 21z"/><circle cx="12" cy="10.5" r="2.2"/></svg>
-          <span data-i18n="nav.trip">Live Trip</span>
-        </button>
-        <button class="nav-item" data-tab="journal">
-          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v18H6.5A2.5 2.5 0 0 1 4 18.5z"/><path d="M8 7h8M8 11h8M8 15h5"/></svg>
-          <span data-i18n="nav.journal">Trip Journal</span>
-        </button>
-        <button class="nav-item" data-tab="editor">
-          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3z"/><path d="M13.5 6.5l3 3"/></svg>
-          <span data-i18n="nav.editor">Status Editor</span>
-        </button>
-        <button class="nav-item" data-tab="themes">
-          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="14" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M21 15l-4.5-4.5-6 6-2.5-2.5L3 18"/></svg>
-          <span data-i18n="nav.themes">Themes</span>
-        </button>
-
-        <div class="nav-sep"></div>
-
-        <button class="nav-item" data-tab="settings">
-          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.86 1 1.51 1H21a2 2 0 1 1 0 4h-.09c-.65 0-1.25.4-1.51 1z"/></svg>
-          <span data-i18n="nav.settings">Settings</span>
-        </button>
-        <button class="nav-item" data-tab="faq">
-          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.6 2.6 0 0 1 5 .8c0 1.7-2.5 2.1-2.5 3.7"/><circle cx="12" cy="17.2" r=".7" fill="currentColor" stroke="none"/></svg>
-          <span data-i18n="nav.faq">FAQ</span>
-        </button>
-        <button class="nav-item" data-tab="help">
-          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M5.6 5.6l3.6 3.6M14.8 14.8l3.6 3.6M18.4 5.6l-3.6 3.6M9.2 14.8l-3.6 3.6"/></svg>
-          <span data-i18n="nav.help">Help</span>
-        </button>
-        <button class="nav-item" data-tab="about">
-          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="8" r=".7" fill="currentColor" stroke="none"/></svg>
-          <span data-i18n="nav.about">About</span>
-        </button>
-      </nav>
-
-      <div class="sidebar-foot">
-        <button class="mini-status" id="mini-status-btn" type="button">
-          <span class="dot" id="mini-dot"></span>
-          <span class="mini-copy">
-            <span class="mini-title" id="mini-title">ETS2 · Standby</span>
-            <span class="mini-sub" id="mini-sub">Discord ready</span>
+      <div class="sb-right">
+        <button type="button" class="sb-telemetry-chip" id="mini-status-btn" title="Live connection status">
+          <span class="led" id="mini-dot"></span>
+          <span class="sb-chip-col">
+            <span class="sb-chip-main" id="mini-title">ETS2 · Standby</span>
+            <span class="sb-chip-sub" id="mini-sub">Discord ready</span>
           </span>
         </button>
-        <button class="btn-quit" id="btn-quit" type="button">
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-          <span data-i18n="nav.quit">Quit App</span>
+
+        <div class="sb-div"></div>
+
+        <div class="lang-switch" role="group" aria-label="Language">
+          <button type="button" class="lang-btn active" data-lang="en">EN</button>
+          <button type="button" class="lang-btn" data-lang="es">ES</button>
+        </div>
+
+        <button type="button" class="sb-icon-btn" id="btn-tray" data-i18n="top.tray">TRAY</button>
+        <button type="button" class="sb-icon-btn danger" id="btn-quit" data-i18n="nav.quit">QUIT</button>
+      </div>
+    </header>
+
+    <div id="alert-banner" class="alert-banner hidden">
+      <div class="alert-body">
+        <strong id="alert-title"></strong>
+        <span id="alert-text"></span>
+      </div>
+      <div class="alert-actions" id="alert-actions"></div>
+    </div>
+
+    <!-- MAIN STAGE (FULL-WIDTH OVER OFFICIAL ETS2 BACKGROUND) -->
+    <main class="stage" id="content">
+      <!-- HOME TAB: ETS2 1.50+ OPEN MENU LAYOUT -->
+      <div class="tab-panel tab-home active" id="tab-home">
+        <div class="home-hero-space">
+          <div class="hero-route-plate" id="hero-route-plate">
+            <div class="plate-eyebrow" data-i18n="home.activeSession">CURRENT SESSION</div>
+            <div class="plate-route" id="hero-plate-route">Euro Truck Simulator 2</div>
+            <div class="plate-sub mono" id="hero-plate-sub">Ready for telemetry · Automatic Discord IPC</div>
+          </div>
+
+          <button type="button" class="hero-bg-badge" id="sys-theme" title="Change menu background theme">
+            <span class="plate-eyebrow" data-i18n="sys.theme">MENU BACKGROUND</span>
+            <span class="hero-bg-name" id="sys-theme-name">Nordic Horizons</span>
+          </button>
+        </div>
+
+        <div class="trip-finished-banner hidden" id="home-finished-banner">
+          <div>
+            <div class="eyebrow" data-i18n="home.lastCompleted">COMPLETED DELIVERY</div>
+            <div class="finished-line" id="home-finished-line"></div>
+          </div>
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-open-journal-from-home" data-i18n="home.viewJournal">OPEN JOURNAL</button>
+        </div>
+
+        <div class="home-deck">
+          <!-- CARD 1: DISCORD ACTIVITY & TELEMETRY -->
+          <div class="ets-card deck-presence">
+            <div class="card-bar">
+              <span class="card-title" data-i18n="home.cardHeading">DISCORD RICH PRESENCE</span>
+              <span class="status-tag" id="home-discord-chip">
+                <span class="led" id="home-discord-dot"></span>
+                <span id="home-discord-label">Connecting…</span>
+              </span>
+            </div>
+
+            <div class="discord-card">
+              <div class="discord-art-wrap">
+                <img id="home-card-art" class="discord-art" alt="ETS2 Activity Artwork" />
+              </div>
+              <div class="discord-meta">
+                <div class="discord-app-name" id="home-card-app">Euro Truck Simulator 2</div>
+                <div class="discord-details" id="home-card-details">No active session yet</div>
+                <div class="discord-state" id="home-card-state">Launch Euro Truck Simulator 2 or try the 1m demo</div>
+                <div class="discord-timer mono" id="home-card-timer">00:00 elapsed</div>
+              </div>
+            </div>
+
+            <div class="telemetry-strip" id="home-telemetry-strip">
+              <div class="kpi">
+                <span class="kpi-label" data-i18n="kpi.route">ROUTE</span>
+                <span class="kpi-val" id="home-kpi-route">—</span>
+              </div>
+              <div class="kpi">
+                <span class="kpi-label" data-i18n="kpi.cargo">CARGO</span>
+                <span class="kpi-val" id="home-kpi-cargo">—</span>
+              </div>
+              <div class="kpi">
+                <span class="kpi-label" data-i18n="kpi.distance">REMAINING</span>
+                <span class="kpi-val mono" id="home-kpi-distance">—</span>
+              </div>
+              <div class="kpi">
+                <span class="kpi-label" data-i18n="kpi.truck">VEHICLE</span>
+                <span class="kpi-val" id="home-kpi-truck">—</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- CARD 2: DRIVE-STYLE QUICK CONTROLS -->
+          <div class="ets-card deck-controls">
+            <div class="card-bar">
+              <span class="card-title" data-i18n="home.controlsHeading">DISPATCH CONTROLS</span>
+              <span class="mono small muted" id="sys-game">OFFLINE</span>
+            </div>
+
+            <button type="button" class="btn-drive" id="btn-toggle-share" data-i18n="action.pauseShare">PAUSE PRESENCE</button>
+
+            <div class="control-grid">
+              <button type="button" class="btn btn-tile" id="btn-demo" data-i18n="action.demo">TRY 1M DEMO</button>
+              <button type="button" class="btn btn-tile" id="btn-private-dest" data-i18n="action.hideDest">HIDE DESTINATION</button>
+              <button type="button" class="btn btn-tile" id="btn-discreet" data-i18n="action.discreet">DISCREET MODE</button>
+              <div class="pause-pair">
+                <button type="button" class="btn btn-tile" id="btn-pause-15" data-i18n="action.pause15">PAUSE 15M</button>
+                <button type="button" class="btn btn-tile" id="btn-pause-60" data-i18n="action.pause60">1H</button>
+              </div>
+            </div>
+
+            <div class="demo-scenarios hidden" id="demo-scenarios">
+              <span class="muted small mono" data-i18n="home.demoScenario">DEMO</span>
+              <div class="seg-group">
+                <button type="button" class="seg-btn active" data-demo="job" data-i18n="demo.job">Freight</button>
+                <button type="button" class="seg-btn" data-demo="roam" data-i18n="demo.roam">Roam</button>
+                <button type="button" class="seg-btn" data-demo="coach" data-i18n="demo.coach">Coach</button>
+                <button type="button" class="seg-btn" data-demo="paused" data-i18n="demo.paused">Paused</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- CARD 3: DRIVER LOGBOOK STATS -->
+          <div class="ets-card deck-stats">
+            <div class="card-bar">
+              <span class="card-title" data-i18n="home.summaryHeading">DRIVER LOGBOOK</span>
+              <span class="mono small muted" id="sys-discord">Standby</span>
+            </div>
+
+            <div class="stat-grid-2">
+              <div class="stat-box">
+                <div class="stat-num mono" id="stat-total-trips">0</div>
+                <div class="stat-lbl" data-i18n="stat.trips">TRIPS</div>
+              </div>
+              <div class="stat-box">
+                <div class="stat-num mono" id="stat-total-km">0 km</div>
+                <div class="stat-lbl" data-i18n="stat.totalKm">DISTANCE</div>
+              </div>
+              <div class="stat-box">
+                <div class="stat-num mono" id="stat-week-km">0 km</div>
+                <div class="stat-lbl" data-i18n="stat.weekKm">THIS WEEK</div>
+              </div>
+              <div class="stat-box">
+                <div class="stat-num mono" id="stat-countries">0</div>
+                <div class="stat-lbl" data-i18n="stat.countries">COUNTRIES</div>
+              </div>
+            </div>
+
+            <div class="goal-wrap hidden" id="home-goal-wrap">
+              <div class="goal-top">
+                <span class="small muted" data-i18n="home.monthlyGoal">MONTHLY TARGET</span>
+                <span class="mono small" id="home-goal-label">0 / 0</span>
+              </div>
+              <div class="progress-track"><div class="progress-fill" id="home-goal-bar"></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- LIVE TRIP TAB -->
+      <div class="tab-panel page-wrap" id="tab-trip">
+        <div class="trip-layout">
+          <div class="ets-card trip-map-panel">
+            <div class="card-bar">
+              <span class="card-title" id="trip-map-title" data-i18n="trip.mapHeading">EUROPEAN TELEMETRY MAP</span>
+              <div class="map-controls">
+                <button type="button" class="btn btn-ghost btn-sm" id="btn-map-center" data-i18n="trip.center">CENTER</button>
+                <button type="button" class="btn btn-ghost btn-sm" id="btn-map-zoom-in">+</button>
+                <button type="button" class="btn btn-ghost btn-sm" id="btn-map-zoom-out">−</button>
+              </div>
+            </div>
+            <div class="canvas-box">
+              <canvas id="live-map-canvas"></canvas>
+              <div class="canvas-overlay mono" id="live-map-overlay"></div>
+            </div>
+          </div>
+
+          <div class="ets-card trip-telemetry-panel">
+            <div class="card-bar">
+              <span class="card-title" data-i18n="trip.telEyebrow">ROUTE ADVISOR</span>
+              <span class="mono small accent-text" id="trip-status-title" data-i18n="trip.waiting">Waiting for telemetry</span>
+            </div>
+
+            <div class="trip-progress-card" id="trip-progress-card">
+              <div class="trip-route-banner">
+                <span id="trip-origin-city">—</span>
+                <span class="route-arrow">→</span>
+                <span id="trip-dest-city">—</span>
+              </div>
+              <div class="progress-track lg"><div class="progress-fill" id="trip-progress-bar"></div></div>
+              <div class="trip-progress-meta mono">
+                <span id="trip-progress-pct">0%</span>
+                <span id="trip-eta-label">ETA —</span>
+              </div>
+            </div>
+
+            <div class="kv-list">
+              <div class="kv-row"><span data-i18n="trip.cargo">Cargo</span><span id="trip-val-cargo">—</span></div>
+              <div class="kv-row"><span data-i18n="trip.remaining">Remaining</span><span class="mono" id="trip-val-remaining">—</span></div>
+              <div class="kv-row"><span data-i18n="trip.planned">Planned</span><span class="mono" id="trip-val-planned">—</span></div>
+              <div class="kv-row"><span data-i18n="trip.speed">Speed</span><span class="mono" id="trip-val-speed">—</span></div>
+              <div class="kv-row"><span data-i18n="trip.location">Location</span><span id="trip-val-location">—</span></div>
+              <div class="kv-row"><span data-i18n="trip.vehicle">Vehicle</span><span id="trip-val-truck">—</span></div>
+              <div class="kv-row"><span data-i18n="trip.fuel">Fuel</span><span class="mono" id="trip-val-fuel">—</span></div>
+              <div class="kv-row"><span data-i18n="trip.rest">Next rest</span><span class="mono" id="trip-val-rest">—</span></div>
+              <div class="kv-row"><span data-i18n="trip.revenue">Reward</span><span class="mono" id="trip-val-revenue">—</span></div>
+            </div>
+
+            <div class="activity-override">
+              <div class="eyebrow" data-i18n="trip.activityEyebrow">IN-GAME ACTIVITY</div>
+              <div class="small muted" id="trip-screen-diag">Launch ETS2 to check detector.</div>
+              <div class="seg-group" id="game-screen-group">
+                <button type="button" class="seg-btn active" data-screen="" data-i18n="screen.auto">Auto</button>
+                <button type="button" class="seg-btn" data-screen="map" data-i18n="screen.map">Map</button>
+                <button type="button" class="seg-btn" data-screen="photo" data-i18n="screen.photo">Photo</button>
+                <button type="button" class="seg-btn" data-screen="customize" data-i18n="screen.customize">Garage</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- JOURNAL & ANALYTICS TAB -->
+      <div class="tab-panel page-wrap" id="tab-journal">
+        <div class="ets-card">
+          <div class="card-bar wrap-head">
+            <span class="card-title" data-i18n="journal.heading">TRIP JOURNAL &amp; LOGBOOK</span>
+            <div class="seg-group">
+              <button type="button" class="seg-btn active" data-jview="list" data-i18n="journal.tabList">Logbook</button>
+              <button type="button" class="seg-btn" data-jview="analytics" data-i18n="journal.tabAnalytics">Analytics</button>
+              <button type="button" class="seg-btn" data-jview="trash" id="btn-jview-trash" data-i18n="journal.tabTrash">Trash</button>
+            </div>
+          </div>
+
+          <div id="journal-list-view">
+            <div class="toolbar">
+              <input type="search" id="journal-search" class="input" placeholder="Search city, cargo, truck, notes…" data-i18n-placeholder="journal.searchPh" />
+              <select id="journal-kind" class="select">
+                <option value="all" data-i18n="journal.allKinds">All types</option>
+                <option value="delivery" data-i18n="journal.deliveries">Freight</option>
+                <option value="coach" data-i18n="journal.coaches">Coaches</option>
+                <option value="free" data-i18n="journal.free">Free driving</option>
+              </select>
+              <select id="journal-result" class="select">
+                <option value="all" data-i18n="journal.allResults">All results</option>
+                <option value="delivered" data-i18n="journal.delivered">Delivered</option>
+                <option value="cancelled" data-i18n="journal.cancelled">Cancelled</option>
+                <option value="ended" data-i18n="journal.ended">Session ended</option>
+              </select>
+              <select id="journal-sort" class="select">
+                <option value="date" data-i18n="journal.sortDate">Newest</option>
+                <option value="km" data-i18n="journal.sortKm">Distance</option>
+                <option value="duration" data-i18n="journal.sortDuration">Duration</option>
+                <option value="cargo" data-i18n="journal.sortCargo">Cargo</option>
+              </select>
+              <label class="chip-toggle">
+                <input type="checkbox" id="journal-fav-only" />
+                <span data-i18n="journal.favOnly">Favorites</span>
+              </label>
+              <button type="button" class="btn btn-ghost btn-sm" id="btn-journal-export" data-i18n="journal.exportCsv">EXPORT CSV</button>
+            </div>
+
+            <div class="journal-split">
+              <div class="table-wrap">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th style="width:28px;"></th>
+                      <th data-i18n="col.route">ROUTE</th>
+                      <th data-i18n="col.cargo">CARGO / TYPE</th>
+                      <th data-i18n="col.distance">DISTANCE</th>
+                      <th data-i18n="col.time">DURATION</th>
+                      <th data-i18n="col.result">RESULT</th>
+                      <th data-i18n="col.date">FINISHED</th>
+                    </tr>
+                  </thead>
+                  <tbody id="journal-tbody"></tbody>
+                </table>
+                <div class="empty-state hidden" id="journal-empty" data-i18n="journal.empty">No matching trips logged yet. Complete a delivery in ETS2 to record it automatically.</div>
+                <div class="pager">
+                  <span class="muted small mono" id="journal-count-label">0 entries</span>
+                  <div class="pager-btns">
+                    <button type="button" class="btn btn-ghost btn-sm" id="journal-prev" data-i18n="pager.prev">PREV</button>
+                    <span class="mono small" id="journal-page-label">1 / 1</span>
+                    <button type="button" class="btn btn-ghost btn-sm" id="journal-next" data-i18n="pager.next">NEXT</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="detail-drawer hidden" id="journal-detail">
+                <div class="detail-head">
+                  <h3 id="jd-title">—</h3>
+                  <button type="button" class="btn btn-ghost btn-sm" id="jd-close">×</button>
+                </div>
+                <div class="kv-list compact" id="jd-meta"></div>
+                <label class="field-lbl" data-i18n="jd.tags">Tags</label>
+                <input type="text" id="jd-tags" class="input" />
+                <label class="field-lbl" data-i18n="jd.notes">Notes</label>
+                <textarea id="jd-notes" class="input textarea" rows="3"></textarea>
+                <label class="chip-toggle">
+                  <input type="checkbox" id="jd-favorite" />
+                  <span data-i18n="jd.favorite">Favorite</span>
+                </label>
+                <div class="detail-actions">
+                  <button type="button" class="btn btn-primary btn-sm" id="jd-save" data-i18n="jd.save">SAVE</button>
+                  <button type="button" class="btn btn-ghost btn-sm" id="jd-delete" data-i18n="jd.trash">TRASH</button>
+                  <button type="button" class="btn btn-primary btn-sm hidden" id="jd-restore" data-i18n="jd.restore">RESTORE</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div id="journal-analytics-view" class="hidden">
+            <div class="analytics-grid">
+              <div class="subpanel">
+                <div class="eyebrow" data-i18n="analytics.daily">LAST 14 DAYS</div>
+                <canvas id="analytics-daily-canvas" height="190"></canvas>
+              </div>
+              <div class="subpanel">
+                <div class="eyebrow" data-i18n="analytics.topRoutes">TOP ROUTES</div>
+                <div id="analytics-routes" class="rank-list"></div>
+              </div>
+              <div class="subpanel">
+                <div class="eyebrow" data-i18n="analytics.topCargoes">TOP CARGOES</div>
+                <div id="analytics-cargoes" class="rank-list"></div>
+              </div>
+              <div class="subpanel">
+                <div class="eyebrow" data-i18n="analytics.countries">COUNTRIES VISITED</div>
+                <div id="analytics-countries" class="rank-list"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STATUS EDITOR TAB -->
+      <div class="tab-panel page-wrap" id="tab-editor">
+        <div class="editor-grid">
+          <div class="ets-card">
+            <div class="card-bar">
+              <span class="card-title" data-i18n="editor.heading">DISCORD STATUS EDITOR</span>
+              <button type="button" class="btn btn-ghost btn-sm" id="btn-reset-templates" data-i18n="editor.reset">RESET</button>
+            </div>
+
+            <div class="editor-section first-section">
+              <div class="row-gap">
+                <div class="seg-group" id="editor-mode-group">
+                  <button type="button" class="seg-btn active" data-mode="normal" data-i18n="mode.normal">Normal</button>
+                  <button type="button" class="seg-btn" data-mode="stream" data-i18n="mode.stream">Streamer</button>
+                  <button type="button" class="seg-btn" data-mode="private" data-i18n="mode.private">Discreet</button>
+                </div>
+                <div class="seg-group" id="editor-dlang-group">
+                  <button type="button" class="seg-btn active" data-dlang="en">Discord EN</button>
+                  <button type="button" class="seg-btn" data-dlang="es">Discord ES</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="editor-section">
+              <div class="eyebrow" data-i18n="editor.fieldsHeading">VISIBLE FIELDS</div>
+              <div class="check-grid">
+                <label class="chip-toggle"><input type="checkbox" id="ed-showCargo" /><span data-i18n="ed.cargo">Cargo</span></label>
+                <label class="chip-toggle"><input type="checkbox" id="ed-showRoute" /><span data-i18n="ed.route">Origin → Destination</span></label>
+                <label class="chip-toggle"><input type="checkbox" id="ed-showCity" /><span data-i18n="ed.city">Nearby city</span></label>
+                <label class="chip-toggle"><input type="checkbox" id="ed-showCountry" /><span data-i18n="ed.country">Country &amp; flag</span></label>
+                <label class="chip-toggle"><input type="checkbox" id="ed-showDistance" /><span data-i18n="ed.distance">Remaining distance</span></label>
+                <label class="chip-toggle"><input type="checkbox" id="ed-activityImage" /><span data-i18n="ed.artwork">Cover image</span></label>
+                <label class="chip-toggle"><input type="checkbox" id="ed-activityTimer" /><span data-i18n="ed.timer">Elapsed timer</span></label>
+                <label class="chip-toggle"><input type="checkbox" id="ed-sessionTimer" /><span data-i18n="ed.sessionTimer">Full session timer</span></label>
+              </div>
+            </div>
+
+            <div class="editor-section">
+              <div class="row-between">
+                <div class="eyebrow" data-i18n="editor.customHeading">CUSTOM TEMPLATES</div>
+                <label class="chip-toggle">
+                  <input type="checkbox" id="ed-useCustom" />
+                  <span data-i18n="ed.enableCustom">Enable custom text</span>
+                </label>
+              </div>
+
+              <div id="ed-custom-body">
+                <div class="seg-group full" id="ed-stage-tabs">
+                  <button type="button" class="seg-btn" data-stage="0" data-i18n="stage.roam">Free Roam</button>
+                  <button type="button" class="seg-btn active" data-stage="1" data-i18n="stage.delivery">Delivery</button>
+                  <button type="button" class="seg-btn" data-stage="2" data-i18n="stage.coach">Coach</button>
+                  <button type="button" class="seg-btn" data-stage="3" data-i18n="stage.paused">Paused</button>
+                </div>
+
+                <div class="preset-bar">
+                  <span class="small muted" data-i18n="editor.presets">Presets:</span>
+                  <button type="button" class="btn btn-ghost btn-sm" data-preset="0" data-i18n="preset.standard">Standard</button>
+                  <button type="button" class="btn btn-ghost btn-sm" data-preset="1" data-i18n="preset.dispatch">Dispatch</button>
+                  <button type="button" class="btn btn-ghost btn-sm" data-preset="2" data-i18n="preset.minimal">Minimalist</button>
+                </div>
+
+                <div class="line-inputs-grid">
+                  <div>
+                    <label class="field-lbl" data-i18n="editor.line1">Top line</label>
+                    <input type="text" id="ed-line1" class="input mono" />
+                  </div>
+                  <div>
+                    <label class="field-lbl" data-i18n="editor.line2">Bottom line</label>
+                    <input type="text" id="ed-line2" class="input mono" />
+                  </div>
+                </div>
+
+                <div class="token-warn hidden" id="ed-token-warn"></div>
+                <div class="token-chips" id="ed-token-chips"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="ets-card">
+            <div class="card-bar">
+              <span class="card-title" data-i18n="editor.previewHeading">LIVE DISCORD PREVIEW</span>
+            </div>
+
+            <div class="discord-card preview-lg">
+              <div class="discord-art-wrap">
+                <img id="ed-preview-art" class="discord-art" alt="Preview Art" />
+              </div>
+              <div class="discord-meta">
+                <div class="discord-app-name">Euro Truck Simulator 2</div>
+                <div class="discord-details" id="ed-preview-details">—</div>
+                <div class="discord-state" id="ed-preview-state">—</div>
+                <div class="discord-timer mono">04:12 elapsed</div>
+              </div>
+            </div>
+
+            <div class="kv-list" style="margin-top:14px;">
+              <div class="kv-row">
+                <span data-i18n="ed.bytes1">Top line length</span>
+                <span class="mono" id="ed-bytes-1">0 / 128</span>
+              </div>
+              <div class="kv-row">
+                <span data-i18n="ed.bytes2">Bottom line length</span>
+                <span class="mono" id="ed-bytes-2">0 / 128</span>
+              </div>
+            </div>
+            <p class="muted small" style="margin-top:12px;" data-i18n="ed.tip">Empty variables separated by · are automatically omitted.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- THEMES TAB -->
+      <div class="tab-panel page-wrap" id="tab-themes">
+        <div class="ets-card">
+          <div class="card-bar">
+            <span class="card-title" data-i18n="themes.heading">MENU BACKGROUND THEMES</span>
+            <span class="sb-tag mono" id="themes-active-pill">NORDIC HORIZONS</span>
+          </div>
+          <p class="muted small" style="margin:0 0 14px;" data-i18n="themes.sub">Select an official Euro Truck Simulator 2 expansion cover to change the full menu background, cockpit tint, and accent color.</p>
+          <div class="theme-grid" id="theme-grid"></div>
+        </div>
+      </div>
+
+      <!-- SETTINGS TAB -->
+      <div class="tab-panel page-wrap" id="tab-settings">
+        <div class="ets-card">
+          <div class="card-bar wrap-head">
+            <span class="card-title" data-i18n="set.heading">OPTIONS &amp; INTEGRATIONS</span>
+            <div class="seg-group" id="settings-subtabs">
+              <button type="button" class="seg-btn active" data-sview="general" data-i18n="set.tabGeneral">General</button>
+              <button type="button" class="seg-btn" data-sview="privacy" data-i18n="set.tabPrivacy">Privacy &amp; Alerts</button>
+              <button type="button" class="seg-btn" data-sview="obs" data-i18n="set.tabObs">OBS Overlay</button>
+              <button type="button" class="seg-btn" data-sview="data" data-i18n="set.tabData">Data &amp; Updates</button>
+            </div>
+          </div>
+
+          <div class="settings-section" id="set-sec-general">
+            <div class="set-grid">
+              <div class="subpanel">
+                <div class="eyebrow" data-i18n="set.appEyebrow">APP BEHAVIOR</div>
+                <div class="form-row">
+                  <span data-i18n="set.distanceUnit">Units</span>
+                  <div class="seg-group" id="set-miles">
+                    <button type="button" class="seg-btn active" data-val="false">km</button>
+                    <button type="button" class="seg-btn" data-val="true">mi</button>
+                  </div>
+                </div>
+                <div class="form-row">
+                  <span data-i18n="set.clockFormat">Clock</span>
+                  <div class="seg-group" id="set-clock12">
+                    <button type="button" class="seg-btn active" data-val="false">24h</button>
+                    <button type="button" class="seg-btn" data-val="true">12h</button>
+                  </div>
+                </div>
+                <label class="switch-row"><input type="checkbox" id="set-closeToTray" /><div><strong data-i18n="set.closeToTray">Minimize to system tray on close</strong><div class="small muted" data-i18n="set.closeToTrayDesc">Suspends UI while hidden so RAM/CPU stays low while driving.</div></div></label>
+                <label class="switch-row"><input type="checkbox" id="set-startsWithWindows" /><div><strong data-i18n="set.startup">Start minimized with Windows</strong></div></label>
+                <label class="switch-row"><input type="checkbox" id="set-lowPower" /><div><strong data-i18n="set.lowPower">Low-power polling while idle</strong></div></label>
+                <label class="switch-row"><input type="checkbox" id="set-reduceMotion" /><div><strong data-i18n="set.reduceMotion">Reduce animations</strong></div></label>
+                <label class="switch-row"><input type="checkbox" id="set-highContrast" /><div><strong data-i18n="set.highContrast">High contrast</strong></div></label>
+              </div>
+
+              <div class="subpanel">
+                <div class="eyebrow" data-i18n="set.gameEyebrow">ETS2 &amp; DRIVER</div>
+                <div class="kv-list compact">
+                  <div class="kv-row"><span data-i18n="set.gameFolder">ETS2 folder</span><span class="mono small" id="set-game-path">Not detected</span></div>
+                  <div class="kv-row"><span data-i18n="set.pluginStatus">Telemetry plugin</span><span class="mono small" id="set-plugin-state">—</span></div>
+                </div>
+                <div class="row-gap" style="margin:10px 0 12px;">
+                  <button type="button" class="btn btn-ghost btn-sm" id="btn-locate-game" data-i18n="set.locateGame">Locate ETS2…</button>
+                  <button type="button" class="btn btn-ghost btn-sm" id="btn-retry-setup" data-i18n="set.retryPlugin">Verify Plugin</button>
+                  <button type="button" class="btn btn-ghost btn-sm" id="btn-open-plugins" data-i18n="set.openPlugins">Plugins Folder</button>
+                </div>
+                <label class="switch-row"><input type="checkbox" id="set-readerDisabled" /><div><strong data-i18n="set.disableReader">Pause ETS2 memory reader</strong></div></label>
+                <label class="switch-row"><input type="checkbox" id="set-freeDriveLog" /><div><strong data-i18n="set.freeDriveLog">Log free-driving sessions in Journal</strong></div></label>
+
+                <div class="eyebrow" style="margin-top:12px;" data-i18n="set.driverProfile">DRIVER PROFILE</div>
+                <div class="row-gap" style="margin-top:6px;">
+                  <select id="set-driver-select" class="select"></select>
+                  <input type="text" id="set-driver-new" class="input" placeholder="New driver…" data-i18n-placeholder="set.newDriverPh" />
+                  <button type="button" class="btn btn-ghost btn-sm" id="btn-driver-add" data-i18n="set.addDriver">Switch / Add</button>
+                </div>
+
+                <div class="eyebrow" style="margin-top:12px;" data-i18n="set.goalEyebrow">MONTHLY GOAL</div>
+                <div class="row-gap" style="margin-top:6px;">
+                  <input type="number" id="set-monthly-goal" class="input mono" min="0" max="100000" style="width:110px;" />
+                  <label class="chip-toggle"><input type="checkbox" id="set-goal-deliveries" /><span data-i18n="set.goalDeliveries">Count deliveries</span></label>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="settings-section hidden" id="set-sec-privacy">
+            <div class="set-grid">
+              <div class="subpanel">
+                <div class="eyebrow" data-i18n="set.privacyEyebrow">PRIVACY &amp; HOTKEYS</div>
+                <label class="switch-row"><input type="checkbox" id="set-hideRoaming" /><div><strong data-i18n="set.hideRoaming">Hide location in free roaming</strong></div></label>
+                <label class="switch-row"><input type="checkbox" id="set-hideDelivery" /><div><strong data-i18n="set.hideDelivery">Hide route &amp; city during deliveries</strong></div></label>
+                <label class="switch-row"><input type="checkbox" id="set-pauseShortcut" /><div><strong data-i18n="set.pauseHotkey">Pause hotkey (Ctrl + Alt + F11)</strong></div></label>
+                <div class="form-row">
+                  <span data-i18n="set.destHotkey">Hide destination hotkey</span>
+                  <select id="set-privacyShortcut" class="select">
+                    <option value="0" data-i18n="opt.disabled">Disabled</option>
+                    <option value="1">Ctrl + Alt + F7</option>
+                    <option value="2">Ctrl + Alt + F8</option>
+                    <option value="3">Ctrl + Alt + F9</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="subpanel">
+                <div class="eyebrow" data-i18n="set.alertsEyebrow">SCREENS &amp; ALERTS</div>
+                <label class="switch-row"><input type="checkbox" id="set-recognizeMap" /><div><strong data-i18n="set.recognizeMap">Detect World Map screen</strong><div class="small muted" data-i18n="set.ocrNote">Uses local Windows OCR; images never leave your PC.</div></div></label>
+                <label class="switch-row"><input type="checkbox" id="set-recognizePhoto" /><div><strong data-i18n="set.recognizePhoto">Detect Photo Mode</strong></div></label>
+                <label class="switch-row"><input type="checkbox" id="set-restNotice" /><div><strong data-i18n="set.restNotice">Rest stop notification</strong></div></label>
+                <label class="switch-row"><input type="checkbox" id="set-reconnectNotice" /><div><strong data-i18n="set.reconnectNotice">Discord reconnect toast</strong></div></label>
+                <div class="form-row">
+                  <span data-i18n="set.fuelThreshold">Low-fuel alert (%, 0 = off)</span>
+                  <input type="number" id="set-fuelThreshold" class="input mono" min="0" max="50" style="width:90px;" />
+                </div>
+                <div class="form-row">
+                  <span data-i18n="set.alertMode">Mute alerts</span>
+                  <select id="set-alertMode" class="select">
+                    <option value="normal" data-i18n="opt.never">Never</option>
+                    <option value="job" data-i18n="opt.duringJobs">During jobs</option>
+                    <option value="always" data-i18n="opt.always">Always</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="settings-section hidden" id="set-sec-obs">
+            <div class="set-grid">
+              <div class="subpanel">
+                <div class="eyebrow" data-i18n="obs.eyebrow">OBS BROWSER SOURCE</div>
+                <label class="switch-row"><input type="checkbox" id="obs-enable" /><div><strong data-i18n="obs.enable">Enable local OBS overlay</strong><div class="small muted" data-i18n="obs.desc">Runs on 127.0.0.1 and ignores paused or demo states.</div></div></label>
+                <div class="form-row">
+                  <span data-i18n="obs.url">Overlay URL</span>
+                  <div class="row-gap">
+                    <input type="text" id="obs-url" class="input mono" readonly />
+                    <button type="button" class="btn btn-ghost btn-sm" id="btn-obs-copy" data-i18n="obs.copy">Copy</button>
+                    <button type="button" class="btn btn-ghost btn-sm" id="btn-obs-rotate" data-i18n="obs.rotate">Rotate</button>
+                  </div>
+                </div>
+                <label class="switch-row"><input type="checkbox" id="obs-route" /><div><strong data-i18n="obs.showRoute">Show route</strong></div></label>
+                <label class="switch-row"><input type="checkbox" id="obs-distance" /><div><strong data-i18n="obs.showDist">Show remaining distance</strong></div></label>
+                <label class="field-lbl" data-i18n="obs.waiting">Standby text</label>
+                <input type="text" id="obs-waiting" class="input" placeholder="No active route" />
+              </div>
+
+              <div class="subpanel">
+                <div class="eyebrow" data-i18n="obs.styleEyebrow">STYLE</div>
+                <div class="form-row">
+                  <span data-i18n="obs.position">Alignment</span>
+                  <select id="obs-position" class="select">
+                    <option value="left" data-i18n="obs.left">Left</option>
+                    <option value="center" data-i18n="obs.center">Center</option>
+                    <option value="right" data-i18n="obs.right">Right</option>
+                  </select>
+                </div>
+                <div class="form-row"><span data-i18n="obs.size">Scale</span><select id="obs-size" class="select"><option value="75">75%</option><option value="100">100%</option><option value="125">125%</option><option value="150">150%</option></select></div>
+                <div class="form-row"><span data-i18n="obs.font">Font size</span><select id="obs-font" class="select"><option value="16">16 px</option><option value="22">22 px</option><option value="28">28 px</option><option value="36">36 px</option></select></div>
+                <div class="form-row"><span data-i18n="obs.opacity">Opacity</span><select id="obs-opacity" class="select"><option value="0">0%</option><option value="50">50%</option><option value="75">75%</option><option value="93">93%</option><option value="100">100%</option></select></div>
+                <div class="form-row"><span data-i18n="obs.radius">Corner radius</span><select id="obs-radius" class="select"><option value="0">0 px</option><option value="8">8 px</option><option value="16">16 px</option><option value="24">24 px</option></select></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="settings-section hidden" id="set-sec-data">
+            <div class="set-grid">
+              <div class="subpanel">
+                <div class="eyebrow" data-i18n="data.eyebrow">BACKUPS &amp; STORAGE</div>
+                <div class="kv-list compact">
+                  <div class="kv-row"><span data-i18n="data.folder">Data folder</span><span class="mono small" id="data-folder-lbl">—</span></div>
+                  <div class="kv-row"><span data-i18n="data.mode">Mode</span><span class="mono small" id="data-portable-lbl">AppData</span></div>
+                  <div class="kv-row"><span data-i18n="data.lastBackup">Last backup</span><span class="mono small" id="data-last-backup">Never</span></div>
+                  <div class="kv-row"><span data-i18n="data.catalog">City catalog</span><span class="mono small" id="data-catalog-lbl">Built-in</span></div>
+                </div>
+                <div class="row-gap" style="margin:12px 0;">
+                  <button type="button" class="btn btn-primary btn-sm" id="btn-backup-now" data-i18n="data.backupNow">Create Backup…</button>
+                  <button type="button" class="btn btn-ghost btn-sm" id="btn-restore-backup" data-i18n="data.restore">Restore…</button>
+                  <button type="button" class="btn btn-ghost btn-sm" id="btn-open-data" data-i18n="data.openFolder">Open Folder</button>
+                  <button type="button" class="btn btn-ghost btn-sm" id="btn-toggle-portable" data-i18n="data.togglePortable">Portable Mode</button>
+                </div>
+                <div class="row-gap" style="margin:6px 0 12px;">
+                  <button type="button" class="btn btn-ghost btn-sm" id="btn-import-catalog" data-i18n="data.importCatalog">Import City Catalog…</button>
+                  <button type="button" class="btn btn-ghost btn-sm" id="btn-reset-catalog" data-i18n="data.resetCatalog">Reset Catalog</button>
+                </div>
+                <div class="form-row">
+                  <span data-i18n="data.autoBackup">Auto-backup folder</span>
+                  <div class="row-gap">
+                    <input type="text" id="data-backup-folder" class="input mono" readonly />
+                    <button type="button" class="btn btn-ghost btn-sm" id="btn-pick-backup-dir" data-i18n="data.chooseFolder">Choose…</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="subpanel">
+                <div class="eyebrow" data-i18n="diag.eyebrow">UPDATES &amp; DIAGNOSTICS</div>
+                <label class="switch-row"><input type="checkbox" id="set-previewUpdates" /><div><strong data-i18n="diag.previewChannel">Include pre-release updates</strong></div></label>
+                <div class="row-gap" style="margin:10px 0 14px;">
+                  <button type="button" class="btn btn-ghost btn-sm" id="btn-check-updates" data-i18n="diag.checkUpdates">Check Updates</button>
+                  <button type="button" class="btn btn-primary btn-sm hidden" id="btn-install-update" data-i18n="diag.installUpdate">Download &amp; Update</button>
+                  <button type="button" class="btn btn-ghost btn-sm" id="btn-check-reader" data-i18n="diag.checkReader">Check Reader</button>
+                  <button type="button" class="btn btn-ghost btn-sm" id="btn-copy-diag" data-i18n="diag.copyReport">Copy Diagnostics</button>
+                </div>
+                <pre class="diag-box mono" id="diag-box">Loading diagnostics…</pre>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- FAQ TAB -->
+      <div class="tab-panel page-wrap" id="tab-faq">
+        <div class="ets-card">
+          <div class="card-bar">
+            <span class="card-title" data-i18n="faq.heading">FREQUENTLY ASKED QUESTIONS</span>
+          </div>
+          <div class="faq-list" id="faq-list"></div>
+        </div>
+      </div>
+
+      <!-- HELP TAB -->
+      <div class="tab-panel page-wrap" id="tab-help">
+        <div class="ets-card">
+          <div class="card-bar">
+            <span class="card-title" data-i18n="help.heading">HELP &amp; TROUBLESHOOTING</span>
+          </div>
+          <div class="help-grid" id="help-grid"></div>
+        </div>
+      </div>
+
+      <!-- ABOUT TAB -->
+      <div class="tab-panel page-wrap" id="tab-about">
+        <div class="ets-card">
+          <div class="card-bar">
+            <span class="card-title" data-i18n="about.eyebrow">ABOUT ETS2 DISCORD PRESENCE</span>
+          </div>
+          <div class="about-hero">
+            <img id="about-logo-img" class="about-logo" alt="ETS2 Discord Presence Emblem" width="72" height="72" />
+            <div>
+              <h2 class="about-title">ETS2 Discord Presence</h2>
+              <div class="mono muted small" id="about-version">v1.1.0 · Automatic Discord Presence · Local-only telemetry</div>
+            </div>
+          </div>
+          <p class="about-desc" data-i18n="about.desc">
+            Lightweight Windows companion for Euro Truck Simulator 2. Reads live SCS Telemetry (freight deliveries, Coaches passenger routes, fuel, cities, countries, and trip analytics) directly on your device with zero manual Discord setup required.
+          </p>
+          <div class="about-cards" id="about-cards"></div>
+          <div class="row-gap" style="margin-top:16px;">
+            <button type="button" class="btn btn-primary btn-sm" id="btn-about-github" data-i18n="about.github">GITHUB REPOSITORY</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="btn-about-releases" data-i18n="about.releases">RELEASES</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="btn-about-data" data-i18n="about.openData">LOCAL DATA</button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- ETS2 1.50+ STYLE BOTTOM NAVIGATION DOCK -->
+    <nav class="bottom-dock" id="main-nav" aria-label="Main menu">
+      <div class="dock-group dock-primary">
+        <button class="dock-tile active" data-tab="home">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M9.5 20v-6h5v6"/></svg>
+          <span data-i18n="nav.home">Home</span>
+        </button>
+        <button class="dock-tile" data-tab="trip">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><path d="M12 21s-6-5.5-6-10.5a6 6 0 1 1 12 0C18 15.5 12 21 12 21z"/><circle cx="12" cy="10.5" r="2.2"/></svg>
+          <span data-i18n="nav.trip">Live Trip</span>
+        </button>
+        <button class="dock-tile" data-tab="journal">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><path d="M4 4h16v16H4z"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>
+          <span data-i18n="nav.journal">Trip Journal</span>
+        </button>
+        <button class="dock-tile" data-tab="editor">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><path d="M4 20h4l11-11-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>
+          <span data-i18n="nav.editor">Status Editor</span>
+        </button>
+        <button class="dock-tile" data-tab="themes">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><rect x="3" y="4" width="18" height="15"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M21 16l-4.5-4.5-6 6-2.5-2.5L3 19"/></svg>
+          <span data-i18n="nav.themes">Themes</span>
         </button>
       </div>
-    </aside>
 
-    <main class="main">
-      <header class="topbar">
-        <div class="topbar-left">
-          <h1 class="page-title" id="page-title">Home</h1>
-          <span class="pill-badge mono" id="top-phase-pill">Waiting for ETS2</span>
-        </div>
-        <div class="topbar-right">
-          <div class="lang-switch" role="group" aria-label="Language">
-            <button type="button" class="lang-btn active" data-lang="en">EN</button>
-            <button type="button" class="lang-btn" data-lang="es">ES</button>
-          </div>
-          <button type="button" class="btn btn-ghost btn-sm" id="btn-tray" data-i18n="top.tray">Hide to Tray</button>
-        </div>
-      </header>
+      <div class="dock-sep"></div>
 
-      <div id="alert-banner" class="alert-banner hidden">
-        <div class="alert-body">
-          <strong id="alert-title"></strong>
-          <span id="alert-text"></span>
-        </div>
-        <div class="alert-actions" id="alert-actions"></div>
+      <div class="dock-group dock-utility">
+        <button class="dock-tile util" data-tab="settings">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06-2.83 2.83-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21h-4v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06-2.83-2.83.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3v-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06 2.83-2.83.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3h4v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06 2.83 2.83-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.86 1 1.51 1H21v4h-.09c-.65 0-1.25.4-1.51 1z"/></svg>
+          <span data-i18n="nav.settings">Settings</span>
+        </button>
+        <button class="dock-tile util" data-tab="faq">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.6 2.6 0 0 1 5 .8c0 1.7-2.5 2.1-2.5 3.7"/><circle cx="12" cy="17.2" r=".7" fill="currentColor" stroke="none"/></svg>
+          <span data-i18n="nav.faq">FAQ</span>
+        </button>
+        <button class="dock-tile util" data-tab="help">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M5.6 5.6l3.6 3.6M14.8 14.8l3.6 3.6M18.4 5.6l-3.6 3.6M9.2 14.8l-3.6 3.6"/></svg>
+          <span data-i18n="nav.help">Help</span>
+        </button>
+        <button class="dock-tile util" data-tab="about">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="8" r=".7" fill="currentColor" stroke="none"/></svg>
+          <span data-i18n="nav.about">About</span>
+        </button>
       </div>
-
-      <section class="content" id="content">
-        <!-- HOME TAB -->
-        <div class="tab-panel active" id="tab-home">
-          <div class="grid-home">
-            <div class="panel panel-main">
-              <div class="panel-head">
-                <div>
-                  <div class="eyebrow" data-i18n="home.eyebrow">DISCORD RICH PRESENCE</div>
-                  <h2 data-i18n="home.cardHeading">Live Presence</h2>
-                </div>
-                <span class="status-chip" id="home-discord-chip">
-                  <span class="dot" id="home-discord-dot"></span>
-                  <span id="home-discord-label">Connecting…</span>
-                </span>
-              </div>
-
-              <div class="discord-card">
-                <div class="discord-art-wrap">
-                  <img id="home-card-art" class="discord-art" alt="ETS2 Activity Artwork" />
-                </div>
-                <div class="discord-meta">
-                  <div class="discord-app-name" id="home-card-app">Euro Truck Simulator 2</div>
-                  <div class="discord-details" id="home-card-details">No active session yet</div>
-                  <div class="discord-state" id="home-card-state">Launch Euro Truck Simulator 2 or try the 1m demo</div>
-                  <div class="discord-timer mono" id="home-card-timer">00:00 elapsed</div>
-                </div>
-              </div>
-
-              <div class="home-controls">
-                <div class="home-primary-row">
-                  <button type="button" class="btn btn-primary" id="btn-toggle-share" data-i18n="action.pauseShare">Pause Presence</button>
-                  <button type="button" class="btn btn-ghost" id="btn-demo" data-i18n="action.demo">Try 1m Demo</button>
-                  <div class="spacer"></div>
-                  <div class="seg-group compact-seg">
-                    <button type="button" class="seg-btn" id="btn-pause-15" data-i18n="action.pause15">15m</button>
-                    <button type="button" class="seg-btn" id="btn-pause-60" data-i18n="action.pause60">1h</button>
-                  </div>
-                </div>
-                <div class="home-privacy-row">
-                  <button type="button" class="btn btn-ghost btn-sm" id="btn-private-dest" data-i18n="action.hideDest">Hide Destination</button>
-                  <button type="button" class="btn btn-ghost btn-sm" id="btn-discreet" data-i18n="action.discreet">Discreet Mode</button>
-                </div>
-              </div>
-
-              <div class="demo-scenarios hidden" id="demo-scenarios">
-                <span class="muted small" data-i18n="home.demoScenario">Demo:</span>
-                <div class="seg-group">
-                  <button type="button" class="seg-btn active" data-demo="job" data-i18n="demo.job">Freight</button>
-                  <button type="button" class="seg-btn" data-demo="roam" data-i18n="demo.roam">Free Roam</button>
-                  <button type="button" class="seg-btn" data-demo="coach" data-i18n="demo.coach">Coaches</button>
-                  <button type="button" class="seg-btn" data-demo="paused" data-i18n="demo.paused">Paused</button>
-                </div>
-              </div>
-
-              <div class="telemetry-strip" id="home-telemetry-strip">
-                <div class="kpi">
-                  <span class="kpi-label" data-i18n="kpi.route">Route</span>
-                  <span class="kpi-val" id="home-kpi-route">—</span>
-                </div>
-                <div class="kpi">
-                  <span class="kpi-label" data-i18n="kpi.cargo">Cargo</span>
-                  <span class="kpi-val" id="home-kpi-cargo">—</span>
-                </div>
-                <div class="kpi">
-                  <span class="kpi-label" data-i18n="kpi.distance">Remaining</span>
-                  <span class="kpi-val mono" id="home-kpi-distance">—</span>
-                </div>
-                <div class="kpi">
-                  <span class="kpi-label" data-i18n="kpi.truck">Vehicle</span>
-                  <span class="kpi-val" id="home-kpi-truck">—</span>
-                </div>
-              </div>
-
-              <div class="trip-finished-banner hidden" id="home-finished-banner">
-                <div>
-                  <div class="eyebrow" data-i18n="home.lastCompleted">COMPLETED TRIP</div>
-                  <div class="finished-line" id="home-finished-line"></div>
-                </div>
-                <button type="button" class="btn btn-ghost btn-sm" id="btn-open-journal-from-home" data-i18n="home.viewJournal">Open Journal</button>
-              </div>
-            </div>
-
-            <div class="panel panel-side">
-              <div class="panel-head">
-                <div>
-                  <div class="eyebrow" data-i18n="home.systemEyebrow">OVERVIEW</div>
-                  <h3 data-i18n="home.summaryHeading">Status &amp; Logbook</h3>
-                </div>
-              </div>
-
-              <div class="kv-list">
-                <div class="kv-row">
-                  <span data-i18n="sys.game">ETS2</span>
-                  <span class="mono" id="sys-game">Offline</span>
-                </div>
-                <div class="kv-row">
-                  <span data-i18n="sys.discord">Discord</span>
-                  <span class="mono" id="sys-discord">Standby</span>
-                </div>
-                <div class="kv-row">
-                  <span data-i18n="sys.theme">Theme</span>
-                  <button type="button" class="link-inline mono" id="sys-theme">Nordic Horizons</button>
-                </div>
-              </div>
-
-              <div class="stat-grid-2">
-                <div class="stat-box">
-                  <div class="stat-num mono" id="stat-total-trips">0</div>
-                  <div class="stat-lbl" data-i18n="stat.trips">Trips</div>
-                </div>
-                <div class="stat-box">
-                  <div class="stat-num mono" id="stat-total-km">0 km</div>
-                  <div class="stat-lbl" data-i18n="stat.totalKm">Total distance</div>
-                </div>
-                <div class="stat-box">
-                  <div class="stat-num mono" id="stat-week-km">0 km</div>
-                  <div class="stat-lbl" data-i18n="stat.weekKm">This week</div>
-                </div>
-                <div class="stat-box">
-                  <div class="stat-num mono" id="stat-countries">0</div>
-                  <div class="stat-lbl" data-i18n="stat.countries">Countries</div>
-                </div>
-              </div>
-
-              <div class="goal-wrap hidden" id="home-goal-wrap">
-                <div class="goal-top">
-                  <span class="small muted" data-i18n="home.monthlyGoal">Monthly goal</span>
-                  <span class="mono small" id="home-goal-label">0 / 0</span>
-                </div>
-                <div class="progress-track"><div class="progress-fill" id="home-goal-bar"></div></div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- LIVE TRIP TAB -->
-        <div class="tab-panel" id="tab-trip">
-          <div class="trip-layout">
-            <div class="panel trip-map-panel">
-              <div class="panel-head">
-                <div>
-                  <div class="eyebrow" data-i18n="trip.mapEyebrow">EUROPEAN TELEMETRY MAP</div>
-                  <h2 id="trip-map-title" data-i18n="trip.mapHeading">Position &amp; Route</h2>
-                </div>
-                <div class="map-controls">
-                  <button type="button" class="btn btn-ghost btn-sm" id="btn-map-center" data-i18n="trip.center">Center</button>
-                  <button type="button" class="btn btn-ghost btn-sm" id="btn-map-zoom-in">+</button>
-                  <button type="button" class="btn btn-ghost btn-sm" id="btn-map-zoom-out">−</button>
-                </div>
-              </div>
-              <div class="canvas-box">
-                <canvas id="live-map-canvas"></canvas>
-                <div class="canvas-overlay" id="live-map-overlay"></div>
-              </div>
-            </div>
-
-            <div class="panel trip-telemetry-panel">
-              <div class="panel-head">
-                <div>
-                  <div class="eyebrow" data-i18n="trip.telEyebrow">LIVE READOUT</div>
-                  <h2 id="trip-status-title" data-i18n="trip.waiting">Waiting for telemetry</h2>
-                </div>
-              </div>
-
-              <div class="trip-progress-card" id="trip-progress-card">
-                <div class="trip-route-banner">
-                  <span id="trip-origin-city">—</span>
-                  <span class="route-arrow">→</span>
-                  <span id="trip-dest-city">—</span>
-                </div>
-                <div class="progress-track lg"><div class="progress-fill" id="trip-progress-bar"></div></div>
-                <div class="trip-progress-meta mono">
-                  <span id="trip-progress-pct">0%</span>
-                  <span id="trip-eta-label">ETA —</span>
-                </div>
-              </div>
-
-              <div class="kv-list">
-                <div class="kv-row"><span data-i18n="trip.cargo">Cargo</span><span id="trip-val-cargo">—</span></div>
-                <div class="kv-row"><span data-i18n="trip.remaining">Remaining</span><span class="mono" id="trip-val-remaining">—</span></div>
-                <div class="kv-row"><span data-i18n="trip.planned">Planned</span><span class="mono" id="trip-val-planned">—</span></div>
-                <div class="kv-row"><span data-i18n="trip.speed">Speed</span><span class="mono" id="trip-val-speed">—</span></div>
-                <div class="kv-row"><span data-i18n="trip.location">Location</span><span id="trip-val-location">—</span></div>
-                <div class="kv-row"><span data-i18n="trip.vehicle">Vehicle</span><span id="trip-val-truck">—</span></div>
-                <div class="kv-row"><span data-i18n="trip.fuel">Fuel</span><span class="mono" id="trip-val-fuel">—</span></div>
-                <div class="kv-row"><span data-i18n="trip.rest">Next rest</span><span class="mono" id="trip-val-rest">—</span></div>
-                <div class="kv-row"><span data-i18n="trip.revenue">Reward</span><span class="mono" id="trip-val-revenue">—</span></div>
-              </div>
-
-              <div class="activity-override">
-                <div class="eyebrow" data-i18n="trip.activityEyebrow">IN-GAME ACTIVITY</div>
-                <div class="small muted" id="trip-screen-diag">Launch ETS2 to check detector.</div>
-                <div class="seg-group" id="game-screen-group">
-                  <button type="button" class="seg-btn active" data-screen="" data-i18n="screen.auto">Auto</button>
-                  <button type="button" class="seg-btn" data-screen="map" data-i18n="screen.map">Map</button>
-                  <button type="button" class="seg-btn" data-screen="photo" data-i18n="screen.photo">Photo</button>
-                  <button type="button" class="seg-btn" data-screen="customize" data-i18n="screen.customize">Garage</button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- JOURNAL & ANALYTICS TAB -->
-        <div class="tab-panel" id="tab-journal">
-          <div class="panel">
-            <div class="panel-head wrap-head">
-              <div>
-                <div class="eyebrow" data-i18n="journal.eyebrow">DRIVER LOGBOOK</div>
-                <h2 data-i18n="journal.heading">Trip Journal</h2>
-              </div>
-              <div class="seg-group">
-                <button type="button" class="seg-btn active" data-jview="list" data-i18n="journal.tabList">Logbook</button>
-                <button type="button" class="seg-btn" data-jview="analytics" data-i18n="journal.tabAnalytics">Analytics</button>
-                <button type="button" class="seg-btn" data-jview="trash" id="btn-jview-trash" data-i18n="journal.tabTrash">Trash</button>
-              </div>
-            </div>
-
-            <div id="journal-list-view">
-              <div class="toolbar">
-                <input type="search" id="journal-search" class="input" placeholder="Search city, cargo, truck, notes…" data-i18n-placeholder="journal.searchPh" />
-                <select id="journal-kind" class="select">
-                  <option value="all" data-i18n="journal.allKinds">All types</option>
-                  <option value="delivery" data-i18n="journal.deliveries">Freight</option>
-                  <option value="coach" data-i18n="journal.coaches">Coaches</option>
-                  <option value="free" data-i18n="journal.free">Free driving</option>
-                </select>
-                <select id="journal-result" class="select">
-                  <option value="all" data-i18n="journal.allResults">All results</option>
-                  <option value="delivered" data-i18n="journal.delivered">Delivered</option>
-                  <option value="cancelled" data-i18n="journal.cancelled">Cancelled</option>
-                  <option value="ended" data-i18n="journal.ended">Session ended</option>
-                </select>
-                <select id="journal-sort" class="select">
-                  <option value="date" data-i18n="journal.sortDate">Newest</option>
-                  <option value="km" data-i18n="journal.sortKm">Distance</option>
-                  <option value="duration" data-i18n="journal.sortDuration">Duration</option>
-                  <option value="cargo" data-i18n="journal.sortCargo">Cargo</option>
-                </select>
-                <label class="chip-toggle">
-                  <input type="checkbox" id="journal-fav-only" />
-                  <span data-i18n="journal.favOnly">Favorites</span>
-                </label>
-                <button type="button" class="btn btn-ghost btn-sm" id="btn-journal-export" data-i18n="journal.exportCsv">Export CSV</button>
-              </div>
-
-              <div class="journal-split">
-                <div class="table-wrap">
-                  <table class="data-table">
-                    <thead>
-                      <tr>
-                        <th style="width:28px;"></th>
-                        <th data-i18n="col.route">Route</th>
-                        <th data-i18n="col.cargo">Cargo / Type</th>
-                        <th data-i18n="col.distance">Distance</th>
-                        <th data-i18n="col.time">Duration</th>
-                        <th data-i18n="col.result">Result</th>
-                        <th data-i18n="col.date">Finished</th>
-                      </tr>
-                    </thead>
-                    <tbody id="journal-tbody"></tbody>
-                  </table>
-                  <div class="empty-state hidden" id="journal-empty" data-i18n="journal.empty">No matching trips logged yet. Complete a delivery in ETS2 to record it automatically.</div>
-                  <div class="pager">
-                    <span class="muted small mono" id="journal-count-label">0 entries</span>
-                    <div class="pager-btns">
-                      <button type="button" class="btn btn-ghost btn-sm" id="journal-prev" data-i18n="pager.prev">Previous</button>
-                      <span class="mono small" id="journal-page-label">1 / 1</span>
-                      <button type="button" class="btn btn-ghost btn-sm" id="journal-next" data-i18n="pager.next">Next</button>
-                    </div>
-                  </div>
-                </div>
-
-                <div class="detail-drawer hidden" id="journal-detail">
-                  <div class="detail-head">
-                    <h3 id="jd-title">—</h3>
-                    <button type="button" class="btn btn-ghost btn-sm" id="jd-close">×</button>
-                  </div>
-                  <div class="kv-list compact" id="jd-meta"></div>
-                  <label class="field-lbl" data-i18n="jd.tags">Tags</label>
-                  <input type="text" id="jd-tags" class="input" />
-                  <label class="field-lbl" data-i18n="jd.notes">Notes</label>
-                  <textarea id="jd-notes" class="input textarea" rows="3"></textarea>
-                  <label class="chip-toggle">
-                    <input type="checkbox" id="jd-favorite" />
-                    <span data-i18n="jd.favorite">Favorite</span>
-                  </label>
-                  <div class="detail-actions">
-                    <button type="button" class="btn btn-primary btn-sm" id="jd-save" data-i18n="jd.save">Save</button>
-                    <button type="button" class="btn btn-ghost btn-sm" id="jd-delete" data-i18n="jd.trash">Trash</button>
-                    <button type="button" class="btn btn-primary btn-sm hidden" id="jd-restore" data-i18n="jd.restore">Restore</button>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div id="journal-analytics-view" class="hidden">
-              <div class="analytics-grid">
-                <div class="subpanel">
-                  <div class="eyebrow" data-i18n="analytics.daily">LAST 14 DAYS</div>
-                  <canvas id="analytics-daily-canvas" height="190"></canvas>
-                </div>
-                <div class="subpanel">
-                  <div class="eyebrow" data-i18n="analytics.topRoutes">TOP ROUTES</div>
-                  <div id="analytics-routes" class="rank-list"></div>
-                </div>
-                <div class="subpanel">
-                  <div class="eyebrow" data-i18n="analytics.topCargoes">TOP CARGOES</div>
-                  <div id="analytics-cargoes" class="rank-list"></div>
-                </div>
-                <div class="subpanel">
-                  <div class="eyebrow" data-i18n="analytics.countries">COUNTRIES VISITED</div>
-                  <div id="analytics-countries" class="rank-list"></div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- STATUS EDITOR TAB -->
-        <div class="tab-panel" id="tab-editor">
-          <div class="editor-grid">
-            <div class="panel">
-              <div class="panel-head">
-                <div>
-                  <div class="eyebrow" data-i18n="editor.eyebrow">DISCORD CARD</div>
-                  <h2 data-i18n="editor.heading">Status Editor</h2>
-                </div>
-                <button type="button" class="btn btn-ghost btn-sm" id="btn-reset-templates" data-i18n="editor.reset">Reset</button>
-              </div>
-
-              <div class="editor-section first-section">
-                <div class="row-gap">
-                  <div class="seg-group" id="editor-mode-group">
-                    <button type="button" class="seg-btn active" data-mode="normal" data-i18n="mode.normal">Normal</button>
-                    <button type="button" class="seg-btn" data-mode="stream" data-i18n="mode.stream">Streamer</button>
-                    <button type="button" class="seg-btn" data-mode="private" data-i18n="mode.private">Discreet</button>
-                  </div>
-                  <div class="seg-group" id="editor-dlang-group">
-                    <button type="button" class="seg-btn active" data-dlang="en">Discord EN</button>
-                    <button type="button" class="seg-btn" data-dlang="es">Discord ES</button>
-                  </div>
-                </div>
-              </div>
-
-              <div class="editor-section">
-                <div class="eyebrow" data-i18n="editor.fieldsHeading">VISIBLE FIELDS</div>
-                <div class="check-grid">
-                  <label class="chip-toggle"><input type="checkbox" id="ed-showCargo" /><span data-i18n="ed.cargo">Cargo</span></label>
-                  <label class="chip-toggle"><input type="checkbox" id="ed-showRoute" /><span data-i18n="ed.route">Origin → Destination</span></label>
-                  <label class="chip-toggle"><input type="checkbox" id="ed-showCity" /><span data-i18n="ed.city">Nearby city</span></label>
-                  <label class="chip-toggle"><input type="checkbox" id="ed-showCountry" /><span data-i18n="ed.country">Country &amp; flag</span></label>
-                  <label class="chip-toggle"><input type="checkbox" id="ed-showDistance" /><span data-i18n="ed.distance">Remaining distance</span></label>
-                  <label class="chip-toggle"><input type="checkbox" id="ed-activityImage" /><span data-i18n="ed.artwork">Cover image</span></label>
-                  <label class="chip-toggle"><input type="checkbox" id="ed-activityTimer" /><span data-i18n="ed.timer">Elapsed timer</span></label>
-                  <label class="chip-toggle"><input type="checkbox" id="ed-sessionTimer" /><span data-i18n="ed.sessionTimer">Full session timer</span></label>
-                </div>
-              </div>
-
-              <div class="editor-section">
-                <div class="row-between">
-                  <div class="eyebrow" data-i18n="editor.customHeading">CUSTOM TEMPLATES</div>
-                  <label class="chip-toggle">
-                    <input type="checkbox" id="ed-useCustom" />
-                    <span data-i18n="ed.enableCustom">Enable custom text</span>
-                  </label>
-                </div>
-
-                <div id="ed-custom-body">
-                  <div class="seg-group full" id="ed-stage-tabs">
-                    <button type="button" class="seg-btn" data-stage="0" data-i18n="stage.roam">Free Roam</button>
-                    <button type="button" class="seg-btn active" data-stage="1" data-i18n="stage.delivery">Delivery</button>
-                    <button type="button" class="seg-btn" data-stage="2" data-i18n="stage.coach">Coach</button>
-                    <button type="button" class="seg-btn" data-stage="3" data-i18n="stage.paused">Paused</button>
-                  </div>
-
-                  <div class="preset-bar">
-                    <span class="small muted" data-i18n="editor.presets">Presets:</span>
-                    <button type="button" class="btn btn-ghost btn-sm" data-preset="0" data-i18n="preset.standard">Standard</button>
-                    <button type="button" class="btn btn-ghost btn-sm" data-preset="1" data-i18n="preset.dispatch">Dispatch</button>
-                    <button type="button" class="btn btn-ghost btn-sm" data-preset="2" data-i18n="preset.minimal">Minimalist</button>
-                  </div>
-
-                  <div class="line-inputs-grid">
-                    <div>
-                      <label class="field-lbl" data-i18n="editor.line1">Top line</label>
-                      <input type="text" id="ed-line1" class="input mono" />
-                    </div>
-                    <div>
-                      <label class="field-lbl" data-i18n="editor.line2">Bottom line</label>
-                      <input type="text" id="ed-line2" class="input mono" />
-                    </div>
-                  </div>
-
-                  <div class="token-warn hidden" id="ed-token-warn"></div>
-                  <div class="token-chips" id="ed-token-chips"></div>
-                </div>
-              </div>
-            </div>
-
-            <div class="panel">
-              <div class="panel-head">
-                <div>
-                  <div class="eyebrow" data-i18n="editor.previewEyebrow">LIVE PREVIEW</div>
-                  <h2 data-i18n="editor.previewHeading">Discord Card</h2>
-                </div>
-              </div>
-
-              <div class="discord-card preview-lg">
-                <div class="discord-art-wrap">
-                  <img id="ed-preview-art" class="discord-art" alt="Preview Art" />
-                </div>
-                <div class="discord-meta">
-                  <div class="discord-app-name">Euro Truck Simulator 2</div>
-                  <div class="discord-details" id="ed-preview-details">—</div>
-                  <div class="discord-state" id="ed-preview-state">—</div>
-                  <div class="discord-timer mono">04:12 elapsed</div>
-                </div>
-              </div>
-
-              <div class="kv-list" style="margin-top:14px;">
-                <div class="kv-row">
-                  <span data-i18n="ed.bytes1">Top line length</span>
-                  <span class="mono" id="ed-bytes-1">0 / 128</span>
-                </div>
-                <div class="kv-row">
-                  <span data-i18n="ed.bytes2">Bottom line length</span>
-                  <span class="mono" id="ed-bytes-2">0 / 128</span>
-                </div>
-              </div>
-              <p class="muted small" style="margin-top:12px;" data-i18n="ed.tip">Empty variables separated by · are automatically omitted.</p>
-            </div>
-          </div>
-        </div>
-
-        <!-- THEMES TAB -->
-        <div class="tab-panel" id="tab-themes">
-          <div class="panel">
-            <div class="panel-head">
-              <div>
-                <div class="eyebrow" data-i18n="themes.eyebrow">OFFICIAL ETS2 ARTWORK</div>
-                <h2 data-i18n="themes.heading">Themes</h2>
-              </div>
-              <span class="pill-badge mono" id="themes-active-pill">Nordic Horizons</span>
-            </div>
-            <p class="muted small" style="margin:0 0 16px;" data-i18n="themes.sub">Each theme changes the full backdrop, frosted glass atmosphere, and accent color across the app.</p>
-            <div class="theme-grid" id="theme-grid"></div>
-          </div>
-        </div>
-
-        <!-- SETTINGS TAB -->
-        <div class="tab-panel" id="tab-settings">
-          <div class="panel">
-            <div class="panel-head wrap-head">
-              <div>
-                <div class="eyebrow" data-i18n="set.eyebrow">PREFERENCES</div>
-                <h2 data-i18n="set.heading">Settings</h2>
-              </div>
-              <div class="seg-group" id="settings-subtabs">
-                <button type="button" class="seg-btn active" data-sview="general" data-i18n="set.tabGeneral">General</button>
-                <button type="button" class="seg-btn" data-sview="privacy" data-i18n="set.tabPrivacy">Privacy &amp; Alerts</button>
-                <button type="button" class="seg-btn" data-sview="obs" data-i18n="set.tabObs">OBS Overlay</button>
-                <button type="button" class="seg-btn" data-sview="data" data-i18n="set.tabData">Data &amp; Updates</button>
-              </div>
-            </div>
-
-            <!-- GENERAL -->
-            <div class="settings-section" id="set-sec-general">
-              <div class="set-grid">
-                <div class="subpanel">
-                  <div class="eyebrow" data-i18n="set.appEyebrow">APP BEHAVIOR</div>
-                  <div class="form-row">
-                    <span data-i18n="set.distanceUnit">Units</span>
-                    <div class="seg-group" id="set-miles">
-                      <button type="button" class="seg-btn active" data-val="false">km</button>
-                      <button type="button" class="seg-btn" data-val="true">mi</button>
-                    </div>
-                  </div>
-                  <div class="form-row">
-                    <span data-i18n="set.clockFormat">Clock</span>
-                    <div class="seg-group" id="set-clock12">
-                      <button type="button" class="seg-btn active" data-val="false">24h</button>
-                      <button type="button" class="seg-btn" data-val="true">12h</button>
-                    </div>
-                  </div>
-                  <label class="switch-row"><input type="checkbox" id="set-closeToTray" /><div><strong data-i18n="set.closeToTray">Minimize to system tray on close</strong><div class="small muted" data-i18n="set.closeToTrayDesc">Suspends UI while hidden so RAM/CPU stays low while driving.</div></div></label>
-                  <label class="switch-row"><input type="checkbox" id="set-startsWithWindows" /><div><strong data-i18n="set.startup">Start minimized with Windows</strong></div></label>
-                  <label class="switch-row"><input type="checkbox" id="set-lowPower" /><div><strong data-i18n="set.lowPower">Low-power polling while idle</strong></div></label>
-                  <label class="switch-row"><input type="checkbox" id="set-reduceMotion" /><div><strong data-i18n="set.reduceMotion">Reduce animations</strong></div></label>
-                  <label class="switch-row"><input type="checkbox" id="set-highContrast" /><div><strong data-i18n="set.highContrast">High contrast</strong></div></label>
-                </div>
-
-                <div class="subpanel">
-                  <div class="eyebrow" data-i18n="set.gameEyebrow">ETS2 &amp; DRIVER</div>
-                  <div class="kv-list compact">
-                    <div class="kv-row"><span data-i18n="set.gameFolder">ETS2 folder</span><span class="mono small" id="set-game-path">Not detected</span></div>
-                    <div class="kv-row"><span data-i18n="set.pluginStatus">Telemetry plugin</span><span class="mono small" id="set-plugin-state">—</span></div>
-                  </div>
-                  <div class="row-gap" style="margin:10px 0 14px;">
-                    <button type="button" class="btn btn-ghost btn-sm" id="btn-locate-game" data-i18n="set.locateGame">Locate ETS2…</button>
-                    <button type="button" class="btn btn-ghost btn-sm" id="btn-retry-setup" data-i18n="set.retryPlugin">Verify Plugin</button>
-                    <button type="button" class="btn btn-ghost btn-sm" id="btn-open-plugins" data-i18n="set.openPlugins">Plugins Folder</button>
-                  </div>
-                  <label class="switch-row"><input type="checkbox" id="set-readerDisabled" /><div><strong data-i18n="set.disableReader">Pause ETS2 memory reader</strong></div></label>
-                  <label class="switch-row"><input type="checkbox" id="set-freeDriveLog" /><div><strong data-i18n="set.freeDriveLog">Log free-driving sessions in Journal</strong></div></label>
-
-                  <div class="eyebrow" style="margin-top:14px;" data-i18n="set.driverProfile">DRIVER PROFILE</div>
-                  <div class="row-gap" style="margin-top:6px;">
-                    <select id="set-driver-select" class="select"></select>
-                    <input type="text" id="set-driver-new" class="input" placeholder="New driver…" data-i18n-placeholder="set.newDriverPh" />
-                    <button type="button" class="btn btn-ghost btn-sm" id="btn-driver-add" data-i18n="set.addDriver">Switch / Add</button>
-                  </div>
-
-                  <div class="eyebrow" style="margin-top:14px;" data-i18n="set.goalEyebrow">MONTHLY GOAL</div>
-                  <div class="row-gap" style="margin-top:6px;">
-                    <input type="number" id="set-monthly-goal" class="input mono" min="0" max="100000" style="width:110px;" />
-                    <label class="chip-toggle"><input type="checkbox" id="set-goal-deliveries" /><span data-i18n="set.goalDeliveries">Count deliveries</span></label>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- PRIVACY & ALERTS -->
-            <div class="settings-section hidden" id="set-sec-privacy">
-              <div class="set-grid">
-                <div class="subpanel">
-                  <div class="eyebrow" data-i18n="set.privacyEyebrow">PRIVACY &amp; HOTKEYS</div>
-                  <label class="switch-row"><input type="checkbox" id="set-hideRoaming" /><div><strong data-i18n="set.hideRoaming">Hide location in free roaming</strong></div></label>
-                  <label class="switch-row"><input type="checkbox" id="set-hideDelivery" /><div><strong data-i18n="set.hideDelivery">Hide route &amp; city during deliveries</strong></div></label>
-                  <label class="switch-row"><input type="checkbox" id="set-pauseShortcut" /><div><strong data-i18n="set.pauseHotkey">Pause hotkey (Ctrl + Alt + F11)</strong></div></label>
-                  <div class="form-row">
-                    <span data-i18n="set.destHotkey">Hide destination hotkey</span>
-                    <select id="set-privacyShortcut" class="select">
-                      <option value="0" data-i18n="opt.disabled">Disabled</option>
-                      <option value="1">Ctrl + Alt + F7</option>
-                      <option value="2">Ctrl + Alt + F8</option>
-                      <option value="3">Ctrl + Alt + F9</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div class="subpanel">
-                  <div class="eyebrow" data-i18n="set.alertsEyebrow">SCREENS &amp; ALERTS</div>
-                  <label class="switch-row"><input type="checkbox" id="set-recognizeMap" /><div><strong data-i18n="set.recognizeMap">Detect World Map screen</strong><div class="small muted" data-i18n="set.ocrNote">Uses local Windows OCR; images never leave your PC.</div></div></label>
-                  <label class="switch-row"><input type="checkbox" id="set-recognizePhoto" /><div><strong data-i18n="set.recognizePhoto">Detect Photo Mode</strong></div></label>
-                  <label class="switch-row"><input type="checkbox" id="set-restNotice" /><div><strong data-i18n="set.restNotice">Rest stop notification</strong></div></label>
-                  <label class="switch-row"><input type="checkbox" id="set-reconnectNotice" /><div><strong data-i18n="set.reconnectNotice">Discord reconnect toast</strong></div></label>
-                  <div class="form-row">
-                    <span data-i18n="set.fuelThreshold">Low-fuel alert (%, 0 = off)</span>
-                    <input type="number" id="set-fuelThreshold" class="input mono" min="0" max="50" style="width:90px;" />
-                  </div>
-                  <div class="form-row">
-                    <span data-i18n="set.alertMode">Mute alerts</span>
-                    <select id="set-alertMode" class="select">
-                      <option value="normal" data-i18n="opt.never">Never</option>
-                      <option value="job" data-i18n="opt.duringJobs">During jobs</option>
-                      <option value="always" data-i18n="opt.always">Always</option>
-                    </select>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- OBS OVERLAY -->
-            <div class="settings-section hidden" id="set-sec-obs">
-              <div class="set-grid">
-                <div class="subpanel">
-                  <div class="eyebrow" data-i18n="obs.eyebrow">OBS BROWSER SOURCE</div>
-                  <label class="switch-row"><input type="checkbox" id="obs-enable" /><div><strong data-i18n="obs.enable">Enable local OBS overlay</strong><div class="small muted" data-i18n="obs.desc">Runs on 127.0.0.1 and ignores paused or demo states.</div></div></label>
-                  <div class="form-row">
-                    <span data-i18n="obs.url">Overlay URL</span>
-                    <div class="row-gap">
-                      <input type="text" id="obs-url" class="input mono" readonly />
-                      <button type="button" class="btn btn-ghost btn-sm" id="btn-obs-copy" data-i18n="obs.copy">Copy</button>
-                      <button type="button" class="btn btn-ghost btn-sm" id="btn-obs-rotate" data-i18n="obs.rotate">Rotate</button>
-                    </div>
-                  </div>
-                  <label class="switch-row"><input type="checkbox" id="obs-route" /><div><strong data-i18n="obs.showRoute">Show route</strong></div></label>
-                  <label class="switch-row"><input type="checkbox" id="obs-distance" /><div><strong data-i18n="obs.showDist">Show remaining distance</strong></div></label>
-                  <label class="field-lbl" data-i18n="obs.waiting">Standby text</label>
-                  <input type="text" id="obs-waiting" class="input" placeholder="No active route" />
-                </div>
-
-                <div class="subpanel">
-                  <div class="eyebrow" data-i18n="obs.styleEyebrow">STYLE</div>
-                  <div class="form-row">
-                    <span data-i18n="obs.position">Alignment</span>
-                    <select id="obs-position" class="select">
-                      <option value="left" data-i18n="obs.left">Left</option>
-                      <option value="center" data-i18n="obs.center">Center</option>
-                      <option value="right" data-i18n="obs.right">Right</option>
-                    </select>
-                  </div>
-                  <div class="form-row"><span data-i18n="obs.size">Scale</span><select id="obs-size" class="select"><option value="75">75%</option><option value="100">100%</option><option value="125">125%</option><option value="150">150%</option></select></div>
-                  <div class="form-row"><span data-i18n="obs.font">Font size</span><select id="obs-font" class="select"><option value="16">16 px</option><option value="22">22 px</option><option value="28">28 px</option><option value="36">36 px</option></select></div>
-                  <div class="form-row"><span data-i18n="obs.opacity">Opacity</span><select id="obs-opacity" class="select"><option value="0">0%</option><option value="50">50%</option><option value="75">75%</option><option value="93">93%</option><option value="100">100%</option></select></div>
-                  <div class="form-row"><span data-i18n="obs.radius">Corner radius</span><select id="obs-radius" class="select"><option value="0">0 px</option><option value="8">8 px</option><option value="16">16 px</option><option value="24">24 px</option></select></div>
-                </div>
-              </div>
-            </div>
-
-            <!-- DATA & UPDATES -->
-            <div class="settings-section hidden" id="set-sec-data">
-              <div class="set-grid">
-                <div class="subpanel">
-                  <div class="eyebrow" data-i18n="data.eyebrow">BACKUPS &amp; STORAGE</div>
-                  <div class="kv-list compact">
-                    <div class="kv-row"><span data-i18n="data.folder">Data folder</span><span class="mono small" id="data-folder-lbl">—</span></div>
-                    <div class="kv-row"><span data-i18n="data.mode">Mode</span><span class="mono small" id="data-portable-lbl">AppData</span></div>
-                    <div class="kv-row"><span data-i18n="data.lastBackup">Last backup</span><span class="mono small" id="data-last-backup">Never</span></div>
-                    <div class="kv-row"><span data-i18n="data.catalog">City catalog</span><span class="mono small" id="data-catalog-lbl">Built-in</span></div>
-                  </div>
-                  <div class="row-gap" style="margin:12px 0;">
-                    <button type="button" class="btn btn-primary btn-sm" id="btn-backup-now" data-i18n="data.backupNow">Create Backup…</button>
-                    <button type="button" class="btn btn-ghost btn-sm" id="btn-restore-backup" data-i18n="data.restore">Restore…</button>
-                    <button type="button" class="btn btn-ghost btn-sm" id="btn-open-data" data-i18n="data.openFolder">Open Folder</button>
-                    <button type="button" class="btn btn-ghost btn-sm" id="btn-toggle-portable" data-i18n="data.togglePortable">Portable Mode</button>
-                  </div>
-                  <div class="row-gap" style="margin:6px 0 12px;">
-                    <button type="button" class="btn btn-ghost btn-sm" id="btn-import-catalog" data-i18n="data.importCatalog">Import City Catalog…</button>
-                    <button type="button" class="btn btn-ghost btn-sm" id="btn-reset-catalog" data-i18n="data.resetCatalog">Reset Catalog</button>
-                  </div>
-                  <div class="form-row">
-                    <span data-i18n="data.autoBackup">Auto-backup folder</span>
-                    <div class="row-gap">
-                      <input type="text" id="data-backup-folder" class="input mono" readonly />
-                      <button type="button" class="btn btn-ghost btn-sm" id="btn-pick-backup-dir" data-i18n="data.chooseFolder">Choose…</button>
-                    </div>
-                  </div>
-                </div>
-
-                <div class="subpanel">
-                  <div class="eyebrow" data-i18n="diag.eyebrow">UPDATES &amp; DIAGNOSTICS</div>
-                  <label class="switch-row"><input type="checkbox" id="set-previewUpdates" /><div><strong data-i18n="diag.previewChannel">Include pre-release updates</strong></div></label>
-                  <div class="row-gap" style="margin:10px 0 14px;">
-                    <button type="button" class="btn btn-ghost btn-sm" id="btn-check-updates" data-i18n="diag.checkUpdates">Check Updates</button>
-                    <button type="button" class="btn btn-primary btn-sm hidden" id="btn-install-update" data-i18n="diag.installUpdate">Download &amp; Update</button>
-                    <button type="button" class="btn btn-ghost btn-sm" id="btn-check-reader" data-i18n="diag.checkReader">Check Reader</button>
-                    <button type="button" class="btn btn-ghost btn-sm" id="btn-copy-diag" data-i18n="diag.copyReport">Copy Diagnostics</button>
-                  </div>
-                  <pre class="diag-box mono" id="diag-box">Loading diagnostics…</pre>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- FAQ TAB -->
-        <div class="tab-panel" id="tab-faq">
-          <div class="panel">
-            <div class="panel-head">
-              <div>
-                <div class="eyebrow" data-i18n="faq.eyebrow">FREQUENTLY ASKED QUESTIONS</div>
-                <h2 data-i18n="faq.heading">FAQ</h2>
-              </div>
-            </div>
-            <div class="faq-list" id="faq-list"></div>
-          </div>
-        </div>
-
-        <!-- HELP TAB -->
-        <div class="tab-panel" id="tab-help">
-          <div class="panel">
-            <div class="panel-head">
-              <div>
-                <div class="eyebrow" data-i18n="help.eyebrow">TROUBLESHOOTING &amp; SHORTCUTS</div>
-                <h2 data-i18n="help.heading">Help</h2>
-              </div>
-            </div>
-            <div class="help-grid" id="help-grid"></div>
-          </div>
-        </div>
-
-        <!-- ABOUT TAB -->
-        <div class="tab-panel" id="tab-about">
-          <div class="panel about-panel">
-            <div class="about-hero">
-              <img id="about-logo-img" class="about-logo" alt="ETS2 Discord Presence Emblem" width="76" height="76" />
-              <div>
-                <div class="eyebrow" data-i18n="about.eyebrow">DESKTOP CLIENT FOR EURO TRUCK SIMULATOR 2</div>
-                <h2 class="about-title">ETS2 Discord Presence</h2>
-                <div class="mono muted small" id="about-version">v1.0.1 · Automatic Discord Presence · Local-only telemetry</div>
-              </div>
-            </div>
-            <p class="about-desc" data-i18n="about.desc">
-              Lightweight Windows companion for Euro Truck Simulator 2. Reads live SCS Telemetry (freight deliveries, Coaches passenger routes, fuel, cities, countries, and trip analytics) directly on your device with zero manual Discord setup required.
-            </p>
-            <div class="about-cards" id="about-cards"></div>
-            <div class="row-gap" style="margin-top:16px;">
-              <button type="button" class="btn btn-primary btn-sm" id="btn-about-github" data-i18n="about.github">GitHub Repository</button>
-              <button type="button" class="btn btn-ghost btn-sm" id="btn-about-releases" data-i18n="about.releases">View Releases</button>
-              <button type="button" class="btn btn-ghost btn-sm" id="btn-about-data" data-i18n="about.openData">Open Local Data</button>
-            </div>
-          </div>
-        </div>
-      </section>
-    </main>
+    </nav>
   </div>
 
   <div class="toast-host" id="toast-host"></div>

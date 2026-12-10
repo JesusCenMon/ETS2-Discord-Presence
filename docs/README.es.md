@@ -38,7 +38,7 @@
 ## ¿Qué ofrece ETS2 Discord Presence?
 
 - **Conexión automática al 100 % con Discord** — Incluye su propio Application ID público (`1568840287428808846`) embebido en la app. Abre Discord de escritorio y ETS2 y tu actividad se mostrará sin registrar claves manuales.
-- **Cliente sobrio en WebView2** — Ventana oscura translúcida sobre `.NET 10` con soporte HiDPI nativo, bordes finos de `1 px` y cierre limpio a la bandeja del sistema suspendiendo WebView2 mientras conduces.
+- **Interfaz inspirada en ETS2 1.50+** — Diseñada con el mismo lenguaje visual plano y técnico del juego moderno de SCS Software: barra superior de estado, fondo oficial a pantalla completa en Inicio, tarjetas angulares (`2 px`) con franjas de acento, botón principal estilo *DRIVE* y barra inferior de navegación. Minimiza limpiamente a la bandeja suspendiendo WebView2 mientras conduces.
 - **13 temas visuales oficiales de ETS2** — Incluye **Nordic Horizons** integrado offline dentro del `.exe`, más 12 carátulas oficiales descargadas bajo demanda y cacheadas localmente (*Islandia*, *Isla de Irlanda*, *Coaches*, *Grecia*, *Balcanes Occidentales*, *Iberia*, *Road to the Black Sea*, *Beyond the Baltic Sea*, *Italia*, *Vive la France!*, *Scandinavia* y *Special Transport*) que transforman el fondo, el cristal translúcido y el acento de toda la ventana.
 - **Soporte para entregas y autocares (Coaches)** — Lee automáticamente la telemetría local mediante [RenCloud scs-sdk-plugin](https://github.com/RenCloud/scs-sdk-plugin/releases/tag/V.1.12.1) y `coach-telemetry.dll`: carga, origen → destino, distancia restante, hora estimada de llegada, velocidad, combustible, modelo del vehículo y portadas con bandera por país.
 - **Mapa europeo interactivo y diario de viajes** — Mapa en `<canvas>` con zoom/arrastre, bitácora con filtros y exportación CSV y analíticas de los últimos 14 días.
@@ -96,8 +96,8 @@
   ```
 - Consulta [`SECURITY.md`](../SECURITY.md) para ver nuestra política de seguridad y firma de código con **SignPath.io / SignPath Foundation**.
 
-## Última versión · v1.0.1
+## Última versión · v1.1.0
 
-- Navegación más limpia e intuitiva: **Temas** renombrado (sin "DLC"), eliminada la pestaña de **Repeticiones** y pantallas más despejadas en Inicio, Editor de estado y Ajustes.
-- Temas mucho más notorios: fondo oficial más luminoso y nítido, cristal esmerilado tintado por expansión y paletas de acento diferenciadas al instante.
+- **Rediseño visual al estilo ETS2 1.50+:** Sustituida la interfaz redondeada con barra lateral por el diseño real de Euro Truck Simulator 2 (barra superior de estado, fondo oficial abierto en Inicio, paneles planos angulares de `2 px`, botón estilo *DRIVE* y dock de navegación inferior con atajos `Alt+1..5`).
+- **Temas de fondo de menú más fieles:** Cada tema oficial muestra la escena completa de la expansión con su propio acento y tono de cabina (ámbar clásico de ETS2 `#f0a828` en Nordic Horizons, verde aurora en Islandia, naranja atardecer en Coaches, azul Egeo en Grecia, etc.).
 - Consulta [`CHANGELOG.es.md`](CHANGELOG.es.md) para el detalle completo.

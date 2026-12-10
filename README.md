@@ -43,7 +43,7 @@
 ## Why ETS2 Discord Presence?
 
 - **100% Automatic Discord Connection** — Ships with its public Discord Application ID (`1568840287428808846`) built in. Open Discord Desktop and **ETS2**, and Rich Presence goes live automatically over local IPC with zero manual setup.
-- **Sober Desktop Interface in WebView2** — Native HiDPI dark translucent frosted-glass shell rendered inside `.NET 10` + WebView2, cleanly minimizing to the Windows tray and suspending WebView2 while driving so resource usage stays low.
+- **Native ETS2 1.50+ Game-Style Interface** — Modeled directly after Euro Truck Simulator 2's modern flat desktop UI: persistent Top Status Bar, full-width open menu background scene, crisp angular cards (`2px` corners) with accent strips, Route Advisor progress bars, DRIVE-style primary control, and Bottom Navigation Dock — zero mobile/glassmorphism clutter. Minimizes cleanly to the Windows tray and suspends WebView2 while driving.
 - **13 Official ETS2 Cover Themes** — **Nordic Horizons** is embedded offline inside the `.exe` as default, alongside locally cached official key artwork for *Iceland*, *Isle of Ireland*, *Coaches*, *Greece*, *West Balkans*, *Iberia*, *Road to the Black Sea*, *Beyond the Baltic Sea*, *Italia*, *Vive la France!*, *Scandinavia*, and *Special Transport* — each shifting the backdrop, frosted glass atmosphere, and accent color across the app.
 - **Freight Deliveries & Coaches Support** — Automatically reads live telemetry via [RenCloud scs-sdk-plugin](https://github.com/RenCloud/scs-sdk-plugin/releases/tag/V.1.12.1) and bundled `coach-telemetry.dll`: cargo, origin → destination, remaining distance, ETA, speed, fuel, truck/coach model, and localized country/flag covers.
 - **Interactive European Map & Trip Analytics** — Pan/zoom `<canvas>` map showing live truck position and planned destination, searchable trip logbook with CSV export, and 14-day distance & route analytics.
@@ -133,17 +133,17 @@ Requires Windows and the **.NET 10 SDK**:
 git clone https://github.com/JesusCenMon/ETS2-Discord-Presence.git
 cd ETS2-Discord-Presence
 dotnet test tests/Ets2DiscordPresence.Tests/Ets2DiscordPresence.Tests.csproj -c Release
-./scripts/build-release.ps1 -Tag v1.0.1
+./scripts/build-release.ps1 -Tag v1.1.0
 ```
 
 Outputs a self-contained single-file executable under `dist/standalone/ETS2DiscordPresence.exe`, verifies embedded resources via `--self-test --diagnostics-json`, and writes the SHA-256 digest.
 
 ---
 
-## Latest release · v1.0.1
+## Latest release · v1.1.0
 
-- Simplified navigation: renamed **DLC Themes** to **Themes**, removed the **Replays** tab and recorder controls, and decluttered Home, Status Editor, and Settings for cleaner ergonomics.
-- Stronger, unmistakable Themes: raised official ETS2 backdrop visibility (`brightness(0.76)`), added per-theme frosted glass tinting (`--tint-rgb`), and widened theme accent contrast so switching themes visibly transforms the whole client atmosphere.
+- **Authentic ETS2 1.50+ UI Redesign:** Replaced the rounded glassmorphism/sidebar shell with an in-game Euro Truck Simulator 2 layout featuring a Top Status Bar, full-bleed open menu background on Home, flat angular tactical cards (`2px` corners, accent indicator bars), DRIVE-style primary action button, and Bottom Navigation Dock (`Alt+1..5`).
+- **Stronger Menu Background Themes:** Official ETS2 expansion covers fill the entire viewport clearly behind an unobtrusive dark vignette, pairing each expansion with its own cockpit tone and trucking accent color (classic ETS2 amber `#f0a828` on Nordic Horizons, aurora green on Iceland, sunset amber on Coaches, Aegean blue on Greece, and more).
 - See [`CHANGELOG.md`](CHANGELOG.md) for the full version history.
 
 ---

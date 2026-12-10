@@ -2,7 +2,12 @@
 
 [English changelog](../CHANGELOG.md) · [Volver a la guía](README.es.md)
 
-## Última versión · v1.0.1
+## Última versión · v1.1.0
+
+- **Rediseño visual fiel a ETS2 1.50+:** Interfaz adaptada al estilo plano y técnico moderno de Euro Truck Simulator 2: barra superior de estado, escenario oficial despejado en Inicio, tarjetas angulares (`2 px`) con franjas de acento, botón principal estilo *DRIVE*, barra de progreso tipo *Route Advisor* y dock inferior de navegación (`Alt+1..5`).
+- **Paletas automotrices por tema:** Nordic Horizons adopta el clásico acento ámbar de ETS2 (`#f0a828`) sobre gris acero nórdico y cada una de las 13 expansiones oficiales cambia el fondo completo, el tono oscuro del panel y el color de acento.
+
+## v1.0.1
 
 - **Interfaz más intuitiva y despejada:** Renombrado **Temas DLC** a **Temas**, eliminada la pestaña **Repeticiones** y el grabador en Inicio/Ajustes, y simplificados Inicio y Editor de estado para evitar saturación visual.
 - **Temas mucho más notables al cambiarlos:** Mayor luminosidad y nitidez del fondo oficial de ETS2, cristal esmerilado tintado con la atmósfera de cada mapa (`--tint-rgb`) y colores de acento diferenciados que cambian toda la ventana al instante.
